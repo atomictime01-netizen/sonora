@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { RefreshCw, Sparkles } from "lucide-react";
+import { ApiError, api } from "@/lib/api";
 import type { AnalysisResult } from "@/lib/types";
 import { DIMENSIONS } from "@/lib/palette";
 import { fixed, hz } from "@/lib/format";
 import { TunerScale } from "@/components/scores/TunerScale";
 import { MoodPanel } from "@/components/moods/MoodPanel";
-import { Chip, Panel, Segmented } from "@/components/ui";
+import { Button, Chip, Panel, Spinner } from "@/components/ui";
 import { Markdown } from "./Markdown";
 import { useLiveWindow } from "./hooks";
 
@@ -38,36 +40,11 @@ export function KeyReadouts({ result }: { result: AnalysisResult }) {
 }
 
 export function Explanation({ result }: { result: AnalysisResult }) {
-  const hasLlm = !!result.llm_explanation;
-  const [source, setSource] = useState<"ai" | "sonora">(hasLlm ? "ai" : "sonora");
   const ex = result.explanation;
   return (
-    <Panel
-      title="Why does it sound this way?"
-      actions={
-        hasLlm ? (
-          <Segmented
-            size="sm"
-            label="Explanation source"
-            value={source}
-            onChange={setSource}
-            options={[
-              { id: "ai", label: "AI-written", title: `Written by ${result.llm_explanation?.model} from derived data` },
-              { id: "sonora", label: "Measured", title: "SONORA's deterministic explanation" },
-            ]}
-          />
-        ) : undefined
-      }
-    >
+    <Panel title="Why does it sound this way?" actions={<Chip>measured</Chip>}>
       <div className="px-5 py-4 text-[13px] leading-relaxed text-ink-2">
-        {source === "ai" && result.llm_explanation ? (
-          <>
-            <Markdown text={result.llm_explanation.markdown} />
-            <p className="mt-3 text-[11px] text-ink-3">
-              Written by {result.llm_explanation.model} from SONORA&apos;s measurements. {result.llm_explanation.data_sent}
-            </p>
-          </>
-        ) : (
+        {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
             <div className="space-y-3">
               {ex.paragraphs.map((p) => (
@@ -94,6 +71,102 @@ export function Explanation({ result }: { result: AnalysisResult }) {
                 ))}
               </ul>
             </div>
+          </div>
+        }
+      </div>
+    </Panel>
+  );
+}
+
+type Summary = NonNullable<AnalysisResult["llm_explanation"]>;
+// One request per analysis, shared across tab switches and re-renders.
+const pending = new Map<string, Promise<Summary>>();
+
+function requestSummary(id: string): Promise<Summary> {
+  let p = pending.get(id);
+  if (!p) {
+    p = api.summary(id).finally(() => pending.delete(id));
+    pending.set(id, p);
+  }
+  return p;
+}
+
+/**
+ * The AI-written summary. It is not part of the analysis job any more: the measured results
+ * appear first, then the page asks for the summary and shows it here, at the end.
+ */
+export function AiSummary({ result }: { result: AnalysisResult }) {
+  const [state, setState] = useState<{ id: string; summary: Summary | null; status: "idle" | "loading" | "error" | "off"; error?: string }>(
+    () => ({ id: result.id, summary: result.llm_explanation, status: "idle" }),
+  );
+  const current = state.id === result.id ? state : { id: result.id, summary: result.llm_explanation, status: "idle" as const };
+  const auto = result.analysis.ai_summary !== false;
+
+  const generate = () => {
+    const id = result.id;
+    setState({ id, summary: null, status: "loading" });
+    requestSummary(id)
+      .then((summary) => setState({ id, summary, status: "idle" }))
+      .catch((e) =>
+        setState({
+          id,
+          summary: null,
+          status: e instanceof ApiError && e.status === 400 ? "off" : "error",
+          error: e instanceof Error ? e.message : "The summary could not be written.",
+        }),
+      );
+  };
+
+  useEffect(() => {
+    if (current.summary || !auto || current.status !== "idle") return;
+    // Let the measured results paint first, then ask for the summary.
+    const t = window.setTimeout(generate, 400);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result.id]);
+
+  if (current.status === "off") return null;
+  return (
+    <Panel
+      title="AI summary"
+      actions={
+        current.summary ? (
+          <Chip tone="violet">{current.summary.model}</Chip>
+        ) : current.status === "loading" ? (
+          <span className="flex items-center gap-2 text-[11px] text-ink-3">
+            <Spinner className="h-3.5 w-3.5" /> Summary loading…
+          </span>
+        ) : undefined
+      }
+    >
+      <div className="px-5 py-4 text-[13px] leading-relaxed text-ink-2" aria-live="polite">
+        {current.summary ? (
+          <>
+            <Markdown text={current.summary.markdown} />
+            <p className="mt-3 text-[11px] text-ink-3">
+              Written by {current.summary.model} from SONORA&apos;s measurements above. {current.summary.data_sent}
+            </p>
+          </>
+        ) : current.status === "loading" ? (
+          <div className="flex items-center gap-3 text-ink-3">
+            <Spinner />
+            <span>Summary loading… An AI model is writing it from the measurements above; this usually takes 20–40 seconds.</span>
+          </div>
+        ) : current.status === "error" ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-ink-3">{current.error}</span>
+            <Button size="sm" onClick={generate}>
+              <RefreshCw size={13} /> Try again
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-ink-3">
+              Have an AI model summarise these results in plain language. Only derived numbers are sent, never audio.
+            </span>
+            <Button size="sm" onClick={generate}>
+              <Sparkles size={13} /> Write AI summary
+            </Button>
           </div>
         )}
       </div>
@@ -137,11 +210,13 @@ export function Overview({ result }: { result: AnalysisResult }) {
             <p className="text-[13px] leading-relaxed text-ink-2">{result.audio_llm_caption.text}</p>
             <p className="mt-2 text-[11px] text-ink-3">
               Heard by a remote model from a {Math.round(result.audio_llm_caption.excerpt.duration_s)} s excerpt starting at{" "}
-              {Math.round(result.audio_llm_caption.excerpt.start_s)} s. It does not feed SONORA&apos;s scores. {result.audio_llm_caption.disclosure}
+              {Math.round(result.audio_llm_caption.excerpt.start_s)} s. It does not feed SONORA&apos;s scores.{" "}
+              {result.audio_llm_caption.disclosure}
             </p>
           </div>
         </Panel>
       )}
+      <AiSummary result={result} />
     </div>
   );
 }

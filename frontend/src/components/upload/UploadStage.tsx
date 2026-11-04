@@ -47,6 +47,19 @@ export function UploadStage() {
   const [progress, setProgress] = useState<number | null>(null);
   const abort = useRef<AbortController | null>(null);
 
+  // The app keeps this page alive in the background between visits. Clear the chosen file
+  // whenever the page is left, so "New analysis" always starts empty.
+  useEffect(() => {
+    const field = input.current;
+    return () => {
+      setPicked(null);
+      setProgress(null);
+      setError(null);
+      setDragging(false);
+      if (field) field.value = "";
+    };
+  }, []);
+
   useEffect(() => {
     api
       .system()
@@ -251,10 +264,10 @@ export function UploadStage() {
           <Toggle
             checked={useLlm && !!sys?.llm.configured}
             onChange={setUseLlm}
-            label={`AI-written explanation${sys?.llm.configured ? ` (${sys.llm.label})` : ""}`}
+            label={`AI summary${sys?.llm.configured ? ` (${sys.llm.label})` : ""}`}
             description={
               sys?.llm.configured
-                ? `Sends derived numbers only — never audio — to ${sys.llm.recipient}.`
+                ? `Written after the results appear, at the end of the overview. Sends derived numbers only — never audio — to ${sys.llm.recipient}.`
                 : "Unavailable: no AI provider configured on the server. SONORA's own explanation is used."
             }
           />

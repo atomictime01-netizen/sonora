@@ -231,6 +231,7 @@ export interface AnalysisResult {
     stage_timings_s: Record<string, number>;
     warnings: string[];
     config: Record<string, unknown>;
+    ai_summary?: boolean;
   };
   disclosures: string[];
 }

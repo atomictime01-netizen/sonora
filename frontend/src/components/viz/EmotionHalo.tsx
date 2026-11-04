@@ -1,11 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import * as THREE from "three";
 import { Maximize2, Minimize2, Pause, Play } from "lucide-react";
 import type { AnalysisResult, Mood } from "@/lib/types";
 import { audioSampleRate, getAnalyser, getAudio, useIsActive, usePlayer } from "@/lib/player";
 import { mmss } from "@/lib/format";
 import { IconButton, Segmented, Toggle } from "@/components/ui";
+import type { SphereColour } from "./NcsSphere";
+
+const NcsSphere = dynamic(() => import("./NcsSphere"), {
+  ssr: false,
+  loading: () => <div className="flex h-full items-center justify-center text-[12px] text-ink-3">Building the sphere…</div>,
+});
 
 /*
   Emotion Halo — a circular audio visualiser in the spirit of the classic YouTube spectrum
@@ -19,7 +27,7 @@ import { IconButton, Segmented, Toggle } from "@/components/ui";
   track, so the picture changes when the music's character changes, not just its loudness.
 */
 
-type Style = "emotion" | "classic";
+type Style = "emotion" | "classic" | "sphere";
 
 const GROUP_HUE: Record<Mood["group"], number> = { Positive: 38, Negative: 228, Energy: 335, Atmospheric: 186 };
 const IMPACT_EVENTS = new Set(["energy_surge", "emotional_peak", "dynamic_drop", "key_change", "rhythmic_entrance", "vocal_entrance"]);
@@ -139,6 +147,7 @@ export function EmotionHalo({ result }: { result: AnalysisResult }) {
   const [style, setStyle] = useState<Style>("emotion");
   const [particlesOn, setParticlesOn] = useState(true);
   const [hud, setHud] = useState(true);
+  const [sphereTint, setSphereTint] = useState<"ncs" | "emotion">("ncs");
   const [fullscreen, setFullscreen] = useState(false);
   const opts = useRef({ style, particlesOn, hud });
   useEffect(() => {
@@ -252,6 +261,7 @@ export function EmotionHalo({ result }: { result: AnalysisResult }) {
     const draw = (now: number) => {
       raf = requestAnimationFrame(draw);
       const { style: st, particlesOn: pOn, hud: showHud } = opts.current;
+      if (st === "sphere") return;
       const classic = st === "classic";
       const player = usePlayer.getState();
       const isActive = player.track?.id === trackId;
@@ -600,6 +610,19 @@ export function EmotionHalo({ result }: { result: AnalysisResult }) {
   };
 
   const quick = result.analysis.mode === "quick";
+  const sphere = style === "sphere";
+  const sphereColour = useMemo<SphereColour>(() => {
+    const ncs = new THREE.Color("#39ff5a");
+    const c = new THREE.Color();
+    return {
+      at: (t) => {
+        if (sphereTint === "ncs") return ncs;
+        // The timeline is interpolated between windows, so the colour already glides.
+        return c.setHSL(valenceHue(at(model.times, model.valence, t)) / 360, 0.95, 0.58);
+      },
+    };
+  }, [model, sphereTint]);
+  const energyAt = useMemo(() => (t: number) => at(model.times, model.energy, t) / 100, [model]);
 
   return (
     <div className="space-y-3">
@@ -611,10 +634,26 @@ export function EmotionHalo({ result }: { result: AnalysisResult }) {
           options={[
             { id: "emotion", label: "Emotion", title: "Colour, reach, glow and pulse follow the analysis" },
             { id: "classic", label: "Classic", title: "Spectrum only, fixed colours" },
+            { id: "sphere", label: "NCS sphere", title: "A 3D sphere of glowing dots that ripples with the music" },
           ]}
         />
-        <Toggle checked={particlesOn} onChange={setParticlesOn} label="Particles" />
-        <Toggle checked={hud} onChange={setHud} label="Mood labels" />
+        {sphere ? (
+          <Segmented
+            size="sm"
+            label="Sphere colour"
+            value={sphereTint}
+            onChange={setSphereTint}
+            options={[
+              { id: "ncs", label: "NCS green" },
+              { id: "emotion", label: "Emotion colour", title: "Follows the valence timeline" },
+            ]}
+          />
+        ) : (
+          <>
+            <Toggle checked={particlesOn} onChange={setParticlesOn} label="Particles" />
+            <Toggle checked={hud} onChange={setHud} label="Mood labels" />
+          </>
+        )}
         <div className="ml-auto">
           <IconButton label={fullscreen ? "Exit full screen" : "Full screen"} onClick={toggleFullscreen}>
             {fullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
@@ -631,9 +670,19 @@ export function EmotionHalo({ result }: { result: AnalysisResult }) {
         }
         onDoubleClick={toggleFullscreen}
       >
+        {sphere && (
+          <div
+            className="absolute inset-0 cursor-pointer"
+            role="img"
+            aria-label={`3D sphere visualiser for ${result.track.title}, rippling with the live audio`}
+            onClick={() => active && usePlayer.getState().toggle()}
+          >
+            <NcsSphere trackId={result.id} colour={sphereColour} energyAt={energyAt} />
+          </div>
+        )}
         <canvas
           ref={canvas}
-          className="absolute inset-0 block cursor-pointer"
+          className={sphere ? "hidden" : "absolute inset-0 block cursor-pointer"}
           role="img"
           aria-label={`Circular visualiser for ${result.track.title}: spectrum ring coloured by the track's emotional timeline`}
           onClick={() => {
@@ -661,17 +710,30 @@ export function EmotionHalo({ result }: { result: AnalysisResult }) {
       </div>
 
       <dl className="grid gap-x-6 gap-y-1.5 text-[12px] leading-snug text-ink-3 sm:grid-cols-2 lg:grid-cols-3">
-        {[
-          ["Bars", "live spectrum from the player, 32 Hz – 15 kHz, mirrored"],
-          ["Colour", "valence at this moment: blue = dark, magenta = mixed, gold = bright"],
-          ["Reach", "energy: calm passages pull the ring in, loud ones let it fly"],
-          ["Glow & colour spread", "emotional intensity"],
-          ["Pulse", "kick drum (live) plus the beat grid, scaled by danceability"],
-          ["Wobble", "tonal tension, relative to the rest of the track"],
-          ["Particles", "burst on beats; colour = the dominant mood family"],
-          ["Outer orbit", "the whole track's intensity, coloured by valence, with the playhead"],
-          ["Shockwaves", quick ? "section changes and events (run Deep analysis to detect them)" : "detected events and section changes"],
-        ].map(([k, v]) => (
+        {(sphere
+          ? [
+              ["Dots", "about 18,000 points on a sphere, pushed outwards by layered noise"],
+              ["Large ripples", "bass (30–160 Hz) from the live audio"],
+              ["Fine texture", "mids (0.25–2 kHz) and highs (4–12 kHz)"],
+              ["Swell", "kick-drum transients"],
+              ["Spin", "energy from the analysis timeline"],
+              ["Colour", sphereTint === "ncs" ? "NCS green" : "valence at this moment: blue = dark, magenta = mixed, gold = bright"],
+            ]
+          : [
+              ["Bars", "live spectrum from the player, 32 Hz – 15 kHz, mirrored"],
+              ["Colour", "valence at this moment: blue = dark, magenta = mixed, gold = bright"],
+              ["Reach", "energy: calm passages pull the ring in, loud ones let it fly"],
+              ["Glow & colour spread", "emotional intensity"],
+              ["Pulse", "kick drum (live) plus the beat grid, scaled by danceability"],
+              ["Wobble", "tonal tension, relative to the rest of the track"],
+              ["Particles", "burst on beats; colour = the dominant mood family"],
+              ["Outer orbit", "the whole track's intensity, coloured by valence, with the playhead"],
+              [
+                "Shockwaves",
+                quick ? "section changes and events (run Deep analysis to detect them)" : "detected events and section changes",
+              ],
+            ]
+        ).map(([k, v]) => (
           <div key={k} className="flex gap-2">
             <dt className="shrink-0 font-medium text-ink-2">{k}</dt>
             <dd>{v}</dd>

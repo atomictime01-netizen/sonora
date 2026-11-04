@@ -96,3 +96,27 @@ def test_shared_settings_are_locked(client):
     assert client.post("/api/maintenance/cleanup", headers=A).status_code == 403
     sysinfo = client.get("/api/system").json()
     assert sysinfo["public"] is True and sysinfo["storage"]["location"] == "your browser"
+
+
+def test_ai_summary_is_written_once_after_results(client, monkeypatch):
+    import sonora.llm.provider as provider
+
+    calls = []
+
+    def fake(result, settings):
+        calls.append(result["id"])
+        return {"source": "test", "model": "fake", "markdown": "**Summary**", "created_at": "now", "data_sent": "Derived values only."}
+
+    monkeypatch.setattr(provider, "write_explanation", fake)
+    aid = uuid.uuid4().hex
+    body = _fake_result(aid)
+    body["disclosures"] = ["No data was sent to any external AI provider for this analysis."]
+    client.post(f"/api/analyses/{aid}/restore", headers=A, files={"result": ("r.json", json.dumps(body).encode())})
+    assert client.post(f"/api/analyses/{aid}/summary", headers=B).status_code == 404
+    first = client.post(f"/api/analyses/{aid}/summary", headers=A)
+    assert first.status_code == 200 and first.json()["markdown"] == "**Summary**"
+    again = client.post(f"/api/analyses/{aid}/summary", headers=A).json()
+    assert again["model"] == "fake" and calls == [aid]
+    saved = client.get(f"/api/analyses/{aid}/result", headers=A).json()
+    assert saved["llm_explanation"]["markdown"] == "**Summary**"
+    assert saved["disclosures"][0].startswith("Only derived numerical")

@@ -664,6 +664,46 @@ def export_report(request: Request, analysis_id: str, download: bool = False):
 # Ask SONORA, CLAP probe, comparison
 # ---------------------------------------------------------------------------
 
+_summary_locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
+
+
+def _write_summary(analysis_id: str) -> dict:
+    """Generate the AI summary once and save it into result.json (later calls return it)."""
+    path = result_path(state.store, analysis_id)
+    with _summary_locks[analysis_id]:
+        result = json.loads(path.read_text(encoding="utf-8"))
+        if result.get("llm_explanation"):
+            return result["llm_explanation"]
+        from .llm.provider import write_explanation
+
+        explanation = write_explanation(result, settings)
+        result["llm_explanation"] = explanation
+        llm = result.setdefault("engine", {}).setdefault("models", {}).setdefault("llm", {})
+        llm.update({"used": True, "provider": settings.llm_provider, "model": explanation.get("model")})
+        result.setdefault("analysis", {}).setdefault("config", {})["llm_used"] = True
+        disclosure = f"Only derived numerical analysis results (never audio) were sent to {settings.llm_recipient} to write the summary."
+        result["disclosures"] = [disclosure if d.startswith("No data was sent to any external AI") else d for d in result.get("disclosures", [])]
+        path.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        return explanation
+
+
+@app.post("/api/analyses/{analysis_id}/summary")
+async def ai_summary(request: Request, analysis_id: str):
+    """The AI-written summary, requested by the page after the measured results are on screen."""
+    _limit(request, "ask", settings.asks_per_hour)
+    _load_result(request, analysis_id)
+    if not settings.llm_configured:
+        raise HTTPException(400, "No AI provider is configured on this server (SONORA_LLM_PROVIDER).")
+    try:
+        return await run_in_threadpool(_write_summary, analysis_id)
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001 - provider errors become a retryable message
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+        log.warning("summary failed for %s: %s", analysis_id, exc)
+        raise HTTPException(502, f"The AI summary could not be written ({type(exc).__name__}{f' {status}' if status else ''}). Try again.") from exc
+
+
 class AskIn(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     history: list[dict] = Field(default_factory=list, max_length=20)

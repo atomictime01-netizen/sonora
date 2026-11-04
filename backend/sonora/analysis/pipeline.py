@@ -60,8 +60,8 @@ def stages_for(mode: str, llm_enabled: bool, remote_audio: bool = False) -> list
         Stage("scoring", "Six dimensions & mood fusion", 0.4),
         Stage("report", "Explanation & narrative", 0.3),
     ]
-    if mode == "deep":
-        stages.append(Stage("llm", "Written explanation (AI)", 2.0 if llm_enabled else 0.1))
+    # The AI-written summary is no longer part of the job: the results appear first and the
+    # summary is requested afterwards (POST /api/analyses/{id}/summary).
     stages.append(Stage("visuals", "Visualisation data", 0.8))
     return stages
 
@@ -425,21 +425,6 @@ def run_analysis(analysis_id: str, audio_path: Path, out_dir: Path, info: ProbeI
     ctx.done("report")
 
     result["llm_explanation"] = None
-    # The AI step sees the result before its final metadata is attached; give it the mode now.
-    result["analysis"] = {"mode": mode, "warnings": list(ctx.warnings)}
-    if mode == "deep":
-        if llm_allowed:
-            ctx.start("llm", f"Asking {settings.llm_label} to write the explanation")
-            try:
-                from ..llm.provider import write_explanation
-
-                result["llm_explanation"] = write_explanation(result, settings)
-                ctx.done("llm")
-            except Exception as exc:  # noqa: BLE001 - explanation is optional; composer output remains
-                ctx.fail("llm", f"{type(exc).__name__}: {str(exc)[:160]}")
-                ctx.warn("The LLM explanation failed; the deterministic explanation is shown instead.")
-        else:
-            ctx.skip("llm", "LLM not configured" if not settings.llm_configured else "Disabled for this analysis")
 
     ctx.start("visuals")
     result["visuals"] = build_visuals(out_dir, ff, tonal, mode)
@@ -472,6 +457,8 @@ def run_analysis(analysis_id: str, audio_path: Path, out_dir: Path, info: ProbeI
             "clap_window_s": 10.0 if mode == "deep" else None,
             "llm_used": result["llm_explanation"] is not None,
         },
+        # Whether the viewer asked for an AI summary; the frontend requests it after the results load.
+        "ai_summary": llm_allowed,
     }
     result["disclosures"] = [
         ("Audio is processed locally on this machine. It is never uploaded to third parties." if audio_caption is None else

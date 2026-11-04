@@ -307,6 +307,18 @@ export const api = {
           method: "PUT",
         }).then((r) => json<{ history_enabled: boolean }>(r)),
 
+  /** The AI-written summary, generated on request after the results are shown, then kept with the result. */
+  summary: async (id: string): Promise<NonNullable<AnalysisResult["llm_explanation"]>> => {
+    const res = await withServerCopy(id, () =>
+      call(`/api/analyses/${id}/summary`, { method: "POST" }).then((r) => json<NonNullable<AnalysisResult["llm_explanation"]>>(r)),
+    );
+    if (BROWSER_STORAGE) {
+      const local = await localdb.getResult(id);
+      if (local) await localdb.putResult(id, { ...local, llm_explanation: res });
+    }
+    return res;
+  },
+
   probe: (id: string, text: string) =>
     withServerCopy(
       id,
