@@ -1,0 +1,161 @@
+# SONORA
+
+**Understand the science behind the sound.**
+
+SONORA is a local music-intelligence lab. Upload a recording and it measures it, runs
+pretrained music models over it, and explains why it sounds the way it does — while you
+listen to it.
+
+- **Six core dimensions (0–100):** Energy, Danceability, Valence, Acousticness,
+  Instrumentalness and Emotional Intensity — each with its evidence, a ± uncertainty band,
+  and a confidence label.
+- **Mood intelligence:** 32 moods in four families plus open-vocabulary descriptors, each
+  with the classifier / similarity evidence behind it and the moments it is strongest.
+- **Acoustic fingerprint:** tempo, key and mode tendency, EBU R128 loudness and range, true
+  peak, spectral shape, harmony, groove, production measurements — labelled as *measured*,
+  *derived* or *estimated*.
+- **Emotional timeline:** overlapping-window analysis, sections (with evidence-gated labels
+  such as Intro / Chorus / Drop), transitions and a narrative.
+- **Visualisation lab:** WaveSurfer waveform (zoom, loop ranges, sections), STFT / mel / CQT
+  spectrograms, chromagram, live FFT spectrum, oscilloscope and a 3D landscape — all from the
+  actual audio, synchronised with playback.
+- **Ask SONORA:** questions answered only from the analysis (an AI model via Pollinations.ai by default, or a
+  local grounded engine), plus a CLAP probe for “does this sound like *X*?”.
+- **Comparison:** up to three tracks — radar overlay, score table, mood comparison, timeline
+  overlay, fingerprint differences and “how are these tracks different?”.
+- **Exports:** full JSON, six CSV tables, a self-contained printable HTML report, PNG images
+  of the spectrogram and chromagram.
+
+Everything runs on this machine. Audio is never uploaded anywhere unless you explicitly enable
+the optional remote audio model.
+
+---
+
+## Quick start (Windows, macOS or Linux)
+
+Requirements: **Python 3.12**, **Node.js 20+**, **FFmpeg** on `PATH`, ~2.5 GB free disk,
+8 GB RAM recommended (CLAP needs ~1.5 GB; disable it with `SONORA_ENABLE_CLAP=false` on smaller
+machines).
+
+```bash
+# 1. Backend
+cd backend
+python -m venv .venv
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt
+python scripts/download_models.py          # Essentia ONNX (~30 MB) + CLAP (~780 MB)
+uvicorn sonora.main:app --host 127.0.0.1 --port 8000
+```
+
+```bash
+# 2. Frontend (second terminal)
+cd frontend
+npm install
+npm run dev                                 # http://localhost:3000
+```
+
+Open <http://localhost:3000>, drop in a recording, choose **Quick** or **Deep**, and press
+**Analyse recording**. The analysis page streams real progress per stage; you can listen,
+scrub and cancel while it runs.
+
+The frontend proxies `/api/*` to `SONORA_API_URL` (default `http://127.0.0.1:8000`), so the
+browser sees a single origin (needed for the Web Audio analyser). To use a backend on another
+machine — e.g. a GPU server — set `SONORA_API_URL` before `npm run dev`.
+
+### Optional extras
+
+| What | How |
+|---|---|
+| AI-written explanations, Ask SONORA and comparison write-ups | On by default via [Pollinations.ai](https://pollinations.ai) (free, no key; model `openai`). Optional `POLLINATIONS_TOKEN` raises rate limits. To use Claude instead, set `SONORA_LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY=...` in `backend/.env` (a key merely inherited from your shell is ignored). `SONORA_LLM_PROVIDER=none` keeps everything local. Only derived numbers are sent — never audio. See `backend/.env.example`. |
+| Remote audio-language model (e.g. MOSS-Audio on a GPU box behind an OpenAI-compatible API) | Set `SONORA_REMOTE_AUDIO_LLM_URL` (+ `_MODEL`, `_KEY`). Deep analysis then shows an opt-in toggle that sends one 30 s excerpt. |
+| Calibrated mood probabilities | Run `python scripts/calibrate_moods.py labels.csv --audio-dir DIR` on labelled validation audio. |
+| Better tag normalisation | Rebuild reference statistics on a larger, representative folder: `python scripts/build_reference_stats.py --dir DIR`. |
+
+All settings are listed in [`backend/.env.example`](backend/.env.example).
+
+---
+
+## Using it
+
+| Screen | What it does |
+|---|---|
+| **New analysis** | Drag-and-drop or browse; format, size and duration are validated before upload. Choose Quick (~15–30 s per track on a 4-core laptop) or Deep (~1–3 min). Toggle keeping it in the library, AI-written prose, and cache reuse. |
+| **Analysis → Overview** | Key readouts, the six tuner scales (needle halo = ± uncertainty, dashed needle = low confidence, cyan tick = value at the playhead), ranked moods with drill-down evidence and timestamps, discovered descriptors, and the explanation (observations vs interpretation). |
+| **Analysis → Timeline** | Emotional development curves with sections and transitions; click to jump and inspect a moment; loudness curve; section table with label evidence; narrative. |
+| **Analysis → Visualisation lab** | Spectrogram (STFT log/linear, mel, CQT; colour maps; frequency ranges; zoom/pan; hover readout; follow playhead; PNG), chromagram, live spectrum, oscilloscope, 3D landscape. |
+| **Analysis → Fingerprint** | Spectral balance, pitch-class profile, groove grid, sonic-character radar, instrumentation and style estimates, the full feature table and raw model outputs. |
+| **Ask SONORA** | Side panel with suggested questions, AI/local engine switch and the CLAP descriptor probe. |
+| **Compare** | Pick two or three analyses. |
+| **Library** | Search, keep/temporary toggle, delete one or all, history default, storage location and usage. |
+| **Methods & models** | The live scoring recipe, model cards and licences, privacy statement. |
+
+Keyboard: **Space** play/pause · **← / →** seek 5 s (Shift: 1 s) · **L** toggle loop · **Home** start.
+
+Command line: `python scripts/analyse_file.py track.mp3 --mode deep` analyses a file without the server.
+
+---
+
+## How it works (short version)
+
+1. **Signal processing** (librosa, NumPy, SciPy, FFmpeg) — loudness (BS.1770 / R128, true peak),
+   STFT descriptors, HPSS, beat tracking, groove grid, key profiles, harmony, tension.
+2. **Learned representations** — Essentia **EfficientNet-Discogs** and **MusiCNN** embeddings via
+   ONNX Runtime (CPU), **LAION CLAP** for audio–text similarity (Deep).
+3. **Classifiers** — 15 Essentia heads (mood, danceability, voice/instrumental, acoustic/electronic,
+   timbre, engagement, MTG-Jamendo mood/theme and instruments) and DEAM/emoMusic arousal–valence.
+4. **Temporal analysis** — the same scoring on overlapping windows; self-similarity segmentation.
+5. **Fusion** — documented weighted evidence fusion into dimensions and moods, with
+   agreement-based confidence; missing evidence is disclosed, never invented.
+6. **Interpretation** — a deterministic explanation composer; optionally an AI model (Pollinations or Claude), from derived data only.
+
+Details: [docs/METHODOLOGY.md](docs/METHODOLOGY.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ·
+[docs/MODELS.md](docs/MODELS.md) · [docs/EVALUATION.md](docs/EVALUATION.md).
+
+---
+
+## Testing
+
+```bash
+cd backend
+python -m pytest -q              # 27 tests: signal layer, fusion, pipeline, API, remote provider
+python scripts/fetch_test_audio.py       # downloads the 27-track CC corpus (local use only)
+python scripts/evaluate_corpus.py --mode deep
+```
+
+`tests/test_signal.py` checks the Essentia mel front-end against Essentia's own regression values
+when `tests/data/vignesh.wav` is present (download link in the test).
+
+---
+
+## Privacy and security
+
+- The API binds to `127.0.0.1`; uploaded audio is served only back to the local frontend.
+- Uploads are validated by extension, magic bytes and `ffprobe` (audio stream required, video
+  rejected), size- and duration-limited, stored under random IDs and never published.
+- With **history off**, analyses and their audio are deleted automatically after the retention
+  window (default 2 h); temporary uploads are cleaned hourly.
+- Analysis runs in a separate worker process; FFmpeg is invoked without a shell and with timeouts.
+- The AI text provider (Pollinations.ai by default) receives only derived numbers and labels —
+  never audio or file paths. Turn the toggle off per analysis, or set `SONORA_LLM_PROVIDER=none`.
+  The remote audio model receives a 30 s excerpt only when you tick its box for that analysis.
+- Hugging Face access is forced offline at runtime; models load only from `backend/model_store/`.
+
+## Licences
+
+SONORA's own code: yours to choose. Third-party models keep their licences:
+**Essentia models — CC BY-NC-SA 4.0 (non-commercial use only)**, LAION CLAP — Apache-2.0.
+The evaluation corpus is Creative Commons / public-domain music listed with attribution in
+`backend/test-audio/manifest.json`; several tracks are non-commercial and none are redistributed.
+
+## Known limitations
+
+- Dimensions and moods are model estimates of perceived qualities, not ground truth. They were
+  sanity-checked on a 27-track corpus without human ratings (see docs/EVALUATION.md); no claim of
+  scientific accuracy is made.
+- Mood percentages are uncalibrated evidence strengths until you run the calibration script.
+- The danceability classifier and corpus make danceability correlate strongly with electronic
+  production; quiet acoustic music with a strong groove may be under-rated.
+- Structure labels are rule-based and conservative; many sections keep neutral names.
+- CPU-only inference: Deep analysis of a 5-minute track takes ~2–3 minutes on a 4-core laptop.
+- No accounts or multi-user isolation — SONORA is designed for one person on one machine.

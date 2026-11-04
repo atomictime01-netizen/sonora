@@ -1,0 +1,850 @@
+{
+ "corpus": {
+  "name": "test-audio",
+  "tracks": 27,
+  "built_at": "2026-11-04T07:34:54.149926+00:00",
+  "note": "Small Creative Commons corpus; tag strengths are relative to this reference."
+ },
+ "mtg": {
+  "action": {
+   "median_logit": -3.9841,
+   "spread": 0.8319,
+   "median_activation": 0.01827
+  },
+  "adventure": {
+   "median_logit": -3.8379,
+   "spread": 0.7102,
+   "median_activation": 0.02109
+  },
+  "advertising": {
+   "median_logit": -3.5937,
+   "spread": 0.5655,
+   "median_activation": 0.02676
+  },
+  "background": {
+   "median_logit": -3.1756,
+   "spread": 0.8502,
+   "median_activation": 0.04009
+  },
+  "ballad": {
+   "median_logit": -3.7853,
+   "spread": 1.5076,
+   "median_activation": 0.0222
+  },
+  "calm": {
+   "median_logit": -4.1858,
+   "spread": 0.9289,
+   "median_activation": 0.01498
+  },
+  "children": {
+   "median_logit": -4.5809,
+   "spread": 0.4788,
+   "median_activation": 0.01014
+  },
+  "christmas": {
+   "median_logit": -4.3485,
+   "spread": 0.6923,
+   "median_activation": 0.01276
+  },
+  "commercial": {
+   "median_logit": -4.4753,
+   "spread": 0.6405,
+   "median_activation": 0.01126
+  },
+  "cool": {
+   "median_logit": -4.1479,
+   "spread": 0.5074,
+   "median_activation": 0.01555
+  },
+  "corporate": {
+   "median_logit": -3.6372,
+   "spread": 0.5685,
+   "median_activation": 0.02565
+  },
+  "dark": {
+   "median_logit": -3.3779,
+   "spread": 0.5904,
+   "median_activation": 0.03299
+  },
+  "deep": {
+   "median_logit": -4.9464,
+   "spread": 0.8045,
+   "median_activation": 0.00706
+  },
+  "documentary": {
+   "median_logit": -3.5615,
+   "spread": 0.6393,
+   "median_activation": 0.02761
+  },
+  "drama": {
+   "median_logit": -3.9703,
+   "spread": 0.9368,
+   "median_activation": 0.01852
+  },
+  "dramatic": {
+   "median_logit": -4.015,
+   "spread": 0.9991,
+   "median_activation": 0.01772
+  },
+  "dream": {
+   "median_logit": -3.6999,
+   "spread": 0.5651,
+   "median_activation": 0.02413
+  },
+  "emotional": {
+   "median_logit": -3.2292,
+   "spread": 0.8293,
+   "median_activation": 0.03808
+  },
+  "energetic": {
+   "median_logit": -2.987,
+   "spread": 0.8524,
+   "median_activation": 0.04802
+  },
+  "epic": {
+   "median_logit": -3.6666,
+   "spread": 1.4622,
+   "median_activation": 0.02493
+  },
+  "fast": {
+   "median_logit": -6.0522,
+   "spread": 1.2264,
+   "median_activation": 0.00235
+  },
+  "film": {
+   "median_logit": -3.0337,
+   "spread": 1.1572,
+   "median_activation": 0.04592
+  },
+  "fun": {
+   "median_logit": -4.4221,
+   "spread": 0.6802,
+   "median_activation": 0.01187
+  },
+  "funny": {
+   "median_logit": -4.7832,
+   "spread": 0.709,
+   "median_activation": 0.0083
+  },
+  "game": {
+   "median_logit": -4.9122,
+   "spread": 0.9755,
+   "median_activation": 0.0073
+  },
+  "groovy": {
+   "median_logit": -5.3655,
+   "spread": 1.0104,
+   "median_activation": 0.00465
+  },
+  "happy": {
+   "median_logit": -2.8297,
+   "spread": 0.675,
+   "median_activation": 0.05574
+  },
+  "heavy": {
+   "median_logit": -6.0133,
+   "spread": 0.8877,
+   "median_activation": 0.00244
+  },
+  "holiday": {
+   "median_logit": -4.7652,
+   "spread": 0.5222,
+   "median_activation": 0.00845
+  },
+  "hopeful": {
+   "median_logit": -4.3078,
+   "spread": 0.7141,
+   "median_activation": 0.01328
+  },
+  "inspiring": {
+   "median_logit": -3.3219,
+   "spread": 0.6974,
+   "median_activation": 0.03483
+  },
+  "love": {
+   "median_logit": -3.385,
+   "spread": 1.0307,
+   "median_activation": 0.03277
+  },
+  "meditative": {
+   "median_logit": -3.593,
+   "spread": 1.3763,
+   "median_activation": 0.02678
+  },
+  "melancholic": {
+   "median_logit": -4.0109,
+   "spread": 0.9613,
+   "median_activation": 0.01779
+  },
+  "melodic": {
+   "median_logit": -2.7648,
+   "spread": 0.8504,
+   "median_activation": 0.05926
+  },
+  "motivational": {
+   "median_logit": -3.6275,
+   "spread": 0.6757,
+   "median_activation": 0.0259
+  },
+  "movie": {
+   "median_logit": -4.0891,
+   "spread": 0.5995,
+   "median_activation": 0.01648
+  },
+  "nature": {
+   "median_logit": -4.5782,
+   "spread": 0.929,
+   "median_activation": 0.01017
+  },
+  "party": {
+   "median_logit": -5.2947,
+   "spread": 0.9828,
+   "median_activation": 0.00499
+  },
+  "positive": {
+   "median_logit": -4.087,
+   "spread": 0.9156,
+   "median_activation": 0.01651
+  },
+  "powerful": {
+   "median_logit": -5.9055,
+   "spread": 1.257,
+   "median_activation": 0.00272
+  },
+  "relaxing": {
+   "median_logit": -2.9628,
+   "spread": 1.2054,
+   "median_activation": 0.04914
+  },
+  "retro": {
+   "median_logit": -5.1809,
+   "spread": 0.9845,
+   "median_activation": 0.00559
+  },
+  "romantic": {
+   "median_logit": -3.458,
+   "spread": 0.7165,
+   "median_activation": 0.03053
+  },
+  "sad": {
+   "median_logit": -3.7127,
+   "spread": 0.9631,
+   "median_activation": 0.02383
+  },
+  "sexy": {
+   "median_logit": -5.7791,
+   "spread": 0.8012,
+   "median_activation": 0.00308
+  },
+  "slow": {
+   "median_logit": -4.2001,
+   "spread": 0.6118,
+   "median_activation": 0.01477
+  },
+  "soft": {
+   "median_logit": -4.0305,
+   "spread": 1.1544,
+   "median_activation": 0.01746
+  },
+  "soundscape": {
+   "median_logit": -4.3117,
+   "spread": 1.2697,
+   "median_activation": 0.01323
+  },
+  "space": {
+   "median_logit": -4.1667,
+   "spread": 1.1244,
+   "median_activation": 0.01527
+  },
+  "sport": {
+   "median_logit": -4.9652,
+   "spread": 1.612,
+   "median_activation": 0.00693
+  },
+  "summer": {
+   "median_logit": -5.128,
+   "spread": 0.8885,
+   "median_activation": 0.00589
+  },
+  "trailer": {
+   "median_logit": -5.5469,
+   "spread": 1.1379,
+   "median_activation": 0.00388
+  },
+  "travel": {
+   "median_logit": -4.8773,
+   "spread": 0.4,
+   "median_activation": 0.00756
+  },
+  "upbeat": {
+   "median_logit": -4.669,
+   "spread": 1.15,
+   "median_activation": 0.00929
+  },
+  "uplifting": {
+   "median_logit": -3.7031,
+   "spread": 0.6308,
+   "median_activation": 0.02405
+  }
+ },
+ "instr": {
+  "accordion": {
+   "median_logit": -4.1895,
+   "spread": 0.876,
+   "median_activation": 0.01493
+  },
+  "acousticbassguitar": {
+   "median_logit": -4.7413,
+   "spread": 0.4732,
+   "median_activation": 0.00865
+  },
+  "acousticguitar": {
+   "median_logit": -2.9118,
+   "spread": 0.765,
+   "median_activation": 0.05157
+  },
+  "bass": {
+   "median_logit": -1.2772,
+   "spread": 1.2809,
+   "median_activation": 0.21803
+  },
+  "beat": {
+   "median_logit": -5.1355,
+   "spread": 1.3736,
+   "median_activation": 0.00585
+  },
+  "bell": {
+   "median_logit": -4.6972,
+   "spread": 0.7995,
+   "median_activation": 0.00904
+  },
+  "bongo": {
+   "median_logit": -5.328,
+   "spread": 0.5332,
+   "median_activation": 0.00483
+  },
+  "brass": {
+   "median_logit": -5.0319,
+   "spread": 1.186,
+   "median_activation": 0.00648
+  },
+  "cello": {
+   "median_logit": -4.0381,
+   "spread": 1.3715,
+   "median_activation": 0.01733
+  },
+  "clarinet": {
+   "median_logit": -5.4008,
+   "spread": 0.808,
+   "median_activation": 0.00449
+  },
+  "classicalguitar": {
+   "median_logit": -4.1295,
+   "spread": 0.9468,
+   "median_activation": 0.01584
+  },
+  "computer": {
+   "median_logit": -3.4321,
+   "spread": 1.2289,
+   "median_activation": 0.03131
+  },
+  "doublebass": {
+   "median_logit": -4.3247,
+   "spread": 0.9066,
+   "median_activation": 0.01306
+  },
+  "drummachine": {
+   "median_logit": -3.5487,
+   "spread": 1.3627,
+   "median_activation": 0.02796
+  },
+  "drums": {
+   "median_logit": -1.1269,
+   "spread": 1.1704,
+   "median_activation": 0.24474
+  },
+  "electricguitar": {
+   "median_logit": -2.0155,
+   "spread": 1.0576,
+   "median_activation": 0.11759
+  },
+  "electricpiano": {
+   "median_logit": -3.4533,
+   "spread": 0.7775,
+   "median_activation": 0.03067
+  },
+  "flute": {
+   "median_logit": -3.3731,
+   "spread": 0.8678,
+   "median_activation": 0.03315
+  },
+  "guitar": {
+   "median_logit": -2.3263,
+   "spread": 1.3468,
+   "median_activation": 0.08897
+  },
+  "harmonica": {
+   "median_logit": -5.3281,
+   "spread": 1.0759,
+   "median_activation": 0.00483
+  },
+  "harp": {
+   "median_logit": -5.2029,
+   "spread": 0.9604,
+   "median_activation": 0.00547
+  },
+  "horn": {
+   "median_logit": -5.0467,
+   "spread": 1.1944,
+   "median_activation": 0.00639
+  },
+  "keyboard": {
+   "median_logit": -2.7671,
+   "spread": 0.659,
+   "median_activation": 0.05913
+  },
+  "oboe": {
+   "median_logit": -5.6272,
+   "spread": 1.2782,
+   "median_activation": 0.00359
+  },
+  "orchestra": {
+   "median_logit": -4.8601,
+   "spread": 1.4613,
+   "median_activation": 0.00769
+  },
+  "organ": {
+   "median_logit": -4.9965,
+   "spread": 0.4,
+   "median_activation": 0.00672
+  },
+  "pad": {
+   "median_logit": -6.3911,
+   "spread": 1.228,
+   "median_activation": 0.00167
+  },
+  "percussion": {
+   "median_logit": -3.7528,
+   "spread": 1.2348,
+   "median_activation": 0.02292
+  },
+  "piano": {
+   "median_logit": -1.5838,
+   "spread": 1.3165,
+   "median_activation": 0.17025
+  },
+  "pipeorgan": {
+   "median_logit": -4.7768,
+   "spread": 0.4844,
+   "median_activation": 0.00835
+  },
+  "rhodes": {
+   "median_logit": -4.8795,
+   "spread": 0.8997,
+   "median_activation": 0.00754
+  },
+  "sampler": {
+   "median_logit": -3.5562,
+   "spread": 1.1942,
+   "median_activation": 0.02775
+  },
+  "saxophone": {
+   "median_logit": -3.8672,
+   "spread": 0.4972,
+   "median_activation": 0.02049
+  },
+  "strings": {
+   "median_logit": -3.7055,
+   "spread": 1.2667,
+   "median_activation": 0.024
+  },
+  "synthesizer": {
+   "median_logit": -1.5065,
+   "spread": 1.6198,
+   "median_activation": 0.18146
+  },
+  "trombone": {
+   "median_logit": -4.7466,
+   "spread": 0.8827,
+   "median_activation": 0.00861
+  },
+  "trumpet": {
+   "median_logit": -4.1708,
+   "spread": 0.7812,
+   "median_activation": 0.0152
+  },
+  "viola": {
+   "median_logit": -4.8187,
+   "spread": 0.7174,
+   "median_activation": 0.00801
+  },
+  "violin": {
+   "median_logit": -3.253,
+   "spread": 0.5786,
+   "median_activation": 0.03722
+  },
+  "voice": {
+   "median_logit": -3.3299,
+   "spread": 0.949,
+   "median_activation": 0.03456
+  }
+ },
+ "clap": {
+  "euphoric": {
+   "mean": 0.28569,
+   "std": 0.09624
+  },
+  "joyful": {
+   "mean": 0.35322,
+   "std": 0.10229
+  },
+  "hopeful": {
+   "mean": 0.36997,
+   "std": 0.09243
+  },
+  "uplifting": {
+   "mean": 0.35977,
+   "std": 0.09477
+  },
+  "playful": {
+   "mean": 0.34379,
+   "std": 0.1082
+  },
+  "triumphant": {
+   "mean": 0.2839,
+   "std": 0.11589
+  },
+  "romantic": {
+   "mean": 0.37822,
+   "std": 0.10374
+  },
+  "dreamy": {
+   "mean": 0.22679,
+   "std": 0.15121
+  },
+  "melancholic": {
+   "mean": 0.32461,
+   "std": 0.14682
+  },
+  "somber": {
+   "mean": 0.24423,
+   "std": 0.16649
+  },
+  "haunting": {
+   "mean": 0.26318,
+   "std": 0.15748
+  },
+  "tense": {
+   "mean": 0.29089,
+   "std": 0.15615
+  },
+  "anxious": {
+   "mean": 0.23867,
+   "std": 0.12673
+  },
+  "aggressive": {
+   "mean": 0.24971,
+   "std": 0.10961
+  },
+  "mysterious": {
+   "mean": 0.22354,
+   "std": 0.12855
+  },
+  "bittersweet": {
+   "mean": 0.36687,
+   "std": 0.13031
+  },
+  "explosive": {
+   "mean": 0.23644,
+   "std": 0.13317
+  },
+  "powerful": {
+   "mean": 0.27053,
+   "std": 0.12971
+  },
+  "intense": {
+   "mean": 0.26498,
+   "std": 0.12304
+  },
+  "driving": {
+   "mean": 0.32775,
+   "std": 0.10412
+  },
+  "relaxed": {
+   "mean": 0.32458,
+   "std": 0.14655
+  },
+  "peaceful": {
+   "mean": 0.23463,
+   "std": 0.13493
+  },
+  "meditative": {
+   "mean": 0.22919,
+   "std": 0.1751
+  },
+  "hypnotic": {
+   "mean": 0.31131,
+   "std": 0.14315
+  },
+  "ethereal": {
+   "mean": 0.17888,
+   "std": 0.14378
+  },
+  "cinematic": {
+   "mean": 0.29592,
+   "std": 0.19813
+  },
+  "nostalgic": {
+   "mean": 0.31083,
+   "std": 0.08031
+  },
+  "dark": {
+   "mean": 0.2745,
+   "std": 0.12531
+  },
+  "atmospheric": {
+   "mean": 0.26047,
+   "std": 0.12759
+  },
+  "whimsical": {
+   "mean": 0.31983,
+   "std": 0.09415
+  },
+  "intimate": {
+   "mean": 0.37595,
+   "std": 0.11137
+  },
+  "enigmatic": {
+   "mean": 0.21564,
+   "std": 0.13731
+  },
+  "brooding": {
+   "mean": 0.30508,
+   "std": 0.14872
+  },
+  "serene": {
+   "mean": 0.24983,
+   "std": 0.16844
+  },
+  "anthemic": {
+   "mean": 0.34397,
+   "std": 0.13957
+  },
+  "gritty": {
+   "mean": 0.27825,
+   "std": 0.07252
+  },
+  "lush": {
+   "mean": 0.29987,
+   "std": 0.10895
+  },
+  "sparse": {
+   "mean": 0.14984,
+   "std": 0.09096
+  },
+  "groovy": {
+   "mean": 0.3033,
+   "std": 0.09854
+  },
+  "funky": {
+   "mean": 0.32342,
+   "std": 0.08956
+  },
+  "eerie": {
+   "mean": 0.15391,
+   "std": 0.13231
+  },
+  "majestic": {
+   "mean": 0.26695,
+   "std": 0.16018
+  },
+  "wistful": {
+   "mean": 0.33119,
+   "std": 0.07995
+  },
+  "defiant": {
+   "mean": 0.21206,
+   "std": 0.07868
+  },
+  "sensual": {
+   "mean": 0.32289,
+   "std": 0.095
+  },
+  "chaotic": {
+   "mean": 0.25738,
+   "std": 0.12404
+  },
+  "tender": {
+   "mean": 0.23418,
+   "std": 0.17051
+  },
+  "menacing": {
+   "mean": 0.27063,
+   "std": 0.16031
+  },
+  "jubilant": {
+   "mean": 0.30583,
+   "std": 0.07171
+  },
+  "lonely": {
+   "mean": 0.1931,
+   "std": 0.16144
+  },
+  "warm": {
+   "mean": 0.33985,
+   "std": 0.14896
+  },
+  "cold": {
+   "mean": 0.33492,
+   "std": 0.09713
+  },
+  "glitchy": {
+   "mean": 0.20704,
+   "std": 0.11085
+  },
+  "lo-fi": {
+   "mean": 0.2183,
+   "std": 0.13191
+  },
+  "retro-futuristic": {
+   "mean": 0.31666,
+   "std": 0.093
+  },
+  "spiritual": {
+   "mean": 0.23861,
+   "std": 0.13801
+  },
+  "heroic": {
+   "mean": 0.2471,
+   "std": 0.15949
+  },
+  "frantic": {
+   "mean": 0.26386,
+   "std": 0.11088
+  },
+  "lazy": {
+   "mean": 0.34713,
+   "std": 0.09163
+  },
+  "sultry": {
+   "mean": 0.33468,
+   "std": 0.0755
+  },
+  "sentimental": {
+   "mean": 0.36121,
+   "std": 0.12111
+  },
+  "ominous": {
+   "mean": 0.20579,
+   "std": 0.14296
+  },
+  "carefree": {
+   "mean": 0.31668,
+   "std": 0.10368
+  },
+  "solemn": {
+   "mean": 0.22008,
+   "std": 0.16285
+  },
+  "bouncy": {
+   "mean": 0.27837,
+   "std": 0.07107
+  },
+  "spacious": {
+   "mean": 0.25416,
+   "std": 0.14517
+  },
+  "claustrophobic": {
+   "mean": 0.31357,
+   "std": 0.12777
+  },
+  "industrial": {
+   "mean": 0.26878,
+   "std": 0.14107
+  },
+  "pastoral": {
+   "mean": 0.14907,
+   "std": 0.07097
+  },
+  "psychedelic": {
+   "mean": 0.27671,
+   "std": 0.1134
+  },
+  "noir": {
+   "mean": 0.35408,
+   "std": 0.08046
+  },
+  "cozy": {
+   "mean": 0.32089,
+   "std": 0.13464
+  },
+  "reflective": {
+   "mean": 0.25688,
+   "std": 0.13102
+  },
+  "rebellious": {
+   "mean": 0.29852,
+   "std": 0.06332
+  },
+  "festive": {
+   "mean": 0.30241,
+   "std": 0.07802
+  },
+  "gloomy": {
+   "mean": 0.28223,
+   "std": 0.145
+  },
+  "sophisticated": {
+   "mean": 0.27561,
+   "std": 0.1338
+  },
+  "minimal": {
+   "mean": 0.2695,
+   "std": 0.14424
+  },
+  "dense": {
+   "mean": 0.26859,
+   "std": 0.11905
+  },
+  "raw": {
+   "mean": 0.25527,
+   "std": 0.07454
+  },
+  "polished": {
+   "mean": 0.29093,
+   "std": 0.09772
+  },
+  "vintage": {
+   "mean": 0.32368,
+   "std": 0.06954
+  },
+  "futuristic": {
+   "mean": 0.24581,
+   "std": 0.1243
+  },
+  "tribal": {
+   "mean": 0.18564,
+   "std": 0.15847
+  },
+  "elegant": {
+   "mean": 0.31838,
+   "std": 0.13639
+  },
+  "suspenseful": {
+   "mean": 0.2718,
+   "std": 0.15391
+  }
+ },
+ "diagnostics": {
+  "embedding_self_similarity": {
+   "min": 0.5533846020698547,
+   "median": 0.8123504519462585,
+   "max": 0.9332348108291626
+  },
+  "engagement": {
+   "min": 0.22898881137371063,
+   "median": 0.6192067861557007,
+   "max": 0.9901586174964905
+  }
+ }
+}

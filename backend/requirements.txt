@@ -1,0 +1,34 @@
+# Versions verified together on Python 3.12 / Windows 11 (CPU only).
+# Install PyTorch from the CPU index first (much smaller than the CUDA build):
+#   pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+# then:  pip install -r requirements.txt
+
+# Signal processing
+numpy==2.5.4
+scipy==1.18.1
+librosa==1.0.0
+numba==0.68.1
+soundfile==0.14.0
+soxr==1.1.0
+pyloudnorm==0.2.0          # used only to cross-check SONORA's own BS.1770 meter in tests
+
+# Learned models
+onnxruntime==1.31.1        # Essentia models (ONNX)
+torch==2.15.0              # CLAP (install from the CPU index, see above)
+transformers==5.22.1
+huggingface_hub==2.4.0
+safetensors==0.8.0
+scikit-learn==1.9.1        # segment clustering, mood calibration
+
+# API
+fastapi==0.162.0
+uvicorn[standard]==0.54.0
+python-multipart==0.0.33
+pydantic==2.14.2
+httpx==0.28.1
+
+# Optional: Claude explanations / Ask SONORA
+anthropic==2.4.0
+
+# Tests
+pytest==9.2.0

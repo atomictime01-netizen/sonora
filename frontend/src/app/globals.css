@@ -1,0 +1,150 @@
+@import "tailwindcss";
+
+/*
+  SONORA tokens. Dark-first by use scene: producers listen and inspect in dim studios
+  for long sessions, so the ground is a violet-tinted near-black and light is reserved
+  for data. Data-series colours are the validated six-hue set (see docs/DESIGN.md).
+*/
+:root {
+  color-scheme: dark;
+  --bg: #0b0a10;
+  --bg-sunken: #07070b;
+  --panel: #111118;
+  --panel-2: #16161f;
+  --panel-3: #1c1c27;
+  --line: rgba(236, 235, 243, 0.07);
+  --line-2: rgba(236, 235, 243, 0.12);
+  --line-3: rgba(236, 235, 243, 0.2);
+  --text: #ecebf3;
+  --text-2: #b6b4c6;
+  --text-3: #8d8ba0;
+  --violet: #8b6cff;
+  --violet-2: #a892ff;
+  --violet-wash: rgba(139, 108, 255, 0.14);
+  --cyan: #3fd8f0;
+  --cyan-wash: rgba(63, 216, 240, 0.12);
+  --magenta: #ff4fa8;
+  --magenta-wash: rgba(255, 79, 168, 0.12);
+  /* six dimensions — validated (dark, surface #111118): all checks pass in this order */
+  --dim-energy: #d55181;
+  --dim-danceability: #c98500;
+  --dim-valence: #3987e5;
+  --dim-acousticness: #199e70;
+  --dim-instrumentalness: #9085e9;
+  --dim-intensity: #008300;
+  /* comparison tracks — validated all-pairs */
+  --track-a: #3987e5;
+  --track-b: #d95926;
+  --track-c: #199e70;
+  /* status (never reused as series) */
+  --good: #0ca30c;
+  --warn: #fab219;
+  --serious: #ec835a;
+  --critical: #d03b3b;
+  --rail-w: 232px;
+  --transport-h: 76px;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-sunken: var(--bg-sunken);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-panel-3: var(--panel-3);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-line-3: var(--line-3);
+  --color-ink: var(--text);
+  --color-ink-2: var(--text-2);
+  --color-ink-3: var(--text-3);
+  --color-violet: var(--violet);
+  --color-violet-2: var(--violet-2);
+  --color-violet-wash: var(--violet-wash);
+  --color-cyan: var(--cyan);
+  --color-cyan-wash: var(--cyan-wash);
+  --color-magenta: var(--magenta);
+  --color-magenta-wash: var(--magenta-wash);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-serious: var(--serious);
+  --color-critical: var(--critical);
+  --font-sans: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(139, 108, 255, 0.4);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--violet-2);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(236, 235, 243, 0.16) transparent;
+  caret-color: var(--cyan);
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(236, 235, 243, 0.14);
+  border-radius: 10px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(236, 235, 243, 0.26);
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* The faint oscillation pattern used behind the empty upload stage. */
+.wave-field {
+  background-image: repeating-linear-gradient(90deg, transparent 0 7px, rgba(236, 235, 243, 0.035) 7px 8px);
+}
+
+input[type="range"] {
+  accent-color: var(--violet);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
