@@ -103,7 +103,8 @@ The public site is split in two:
 
 - **Website — Vercel.** The Next.js app in `frontend/` (root directory `frontend`). It is built with
   `NEXT_PUBLIC_SONORA_STORAGE=browser` and `NEXT_PUBLIC_SONORA_API_URL=<engine URL>`.
-- **Analysis engine — this PC, through Tailscale Funnel.** Start it with
+- **Analysis engine — this PC, through Tailscale Funnel** (step-by-step tunnel setup:
+  [deploy/local-engine/README.md](deploy/local-engine/README.md)). Start it with
   `powershell -ExecutionPolicy Bypass -File deploy\local-engine\start-engine.ps1`. It runs a
   separate public instance on port 8001 (`SONORA_PUBLIC=true`, data in `backend/data-public`) and
   publishes it at the machine's fixed Funnel address (`https://<pc>.<tailnet>.ts.net`). Your own
