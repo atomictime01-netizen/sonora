@@ -4,16 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import { Minus, Plus, ScanLine } from "lucide-react";
 import type WaveSurfer from "wavesurfer.js";
 import type { Section, TrackEvent } from "@/lib/types";
-import { getAudio, usePlayer } from "@/lib/player";
+import { absoluteSrc, getAudio, usePlayer } from "@/lib/player";
 import { mmss } from "@/lib/format";
 import { IconButton } from "@/components/ui";
 
 const CLUSTER_TINT = ["rgba(139,108,255,0.10)", "rgba(63,216,240,0.08)", "rgba(255,79,168,0.08)", "rgba(236,235,243,0.06)"];
 
 /**
- * The recording itself. Bound to the app's single <audio> element, so clicking, dragging and
- * zooming here drive the same playback as the transport bar. Drag across the waveform to
- * select a range; it becomes the loop region.
+ * The recording itself. WaveSurfer draws from its own silent <audio> element and only mirrors
+ * the app's single player: clicks and drags seek the player, and the player's time moves the
+ * cursor. WaveSurfer never touches the player's source, so a waveform that is still loading (or
+ * one left behind by a previous page) cannot swap the track that plays. Drag across the
+ * waveform to select a range; it becomes the loop region.
  */
 export function Waveform({
   src,
@@ -39,6 +41,15 @@ export function Waveform({
   useEffect(() => {
     let destroyed = false;
     let instance: WaveSurfer | null = null;
+    let raf = 0;
+    const shadow = document.createElement("audio");
+    shadow.muted = true;
+    shadow.preload = "auto";
+    const url = absoluteSrc(src);
+    const isActive = () => {
+      const track = usePlayer.getState().track;
+      return !!track && absoluteSrc(track.src) === url;
+    };
     (async () => {
       const [{ default: WS }, { default: Regions }, { default: Timeline }] = await Promise.all([
         import("wavesurfer.js"),
@@ -49,7 +60,8 @@ export function Waveform({
       const regions = Regions.create();
       instance = WS.create({
         container: container.current,
-        media: getAudio(),
+        media: shadow,
+        interact: true,
         height,
         waveColor: "rgba(182,180,198,0.55)",
         progressColor: "rgba(63,216,240,0.9)",
@@ -74,9 +86,34 @@ export function Waveform({
         ],
       });
       ws.current = instance;
+      instance.on("interaction", (t) => {
+        if (isActive()) usePlayer.getState().seek(t);
+      });
       instance.on("ready", () => {
         if (destroyed) return;
         setReady(true);
+        // Mirror the shared player's position onto the waveform cursor.
+        let last = -1;
+        const follow = () => {
+          if (destroyed || !instance) return;
+          if (isActive()) {
+            const t = getAudio().currentTime;
+            if (Math.abs(t - last) > 0.01) {
+              last = t;
+              instance.setTime(t);
+              // The silent element never "plays", so keep a zoomed view centred on the cursor here.
+              const pxPerSec = instance.options.minPxPerSec ?? 0;
+              if (pxPerSec > 0 && usePlayer.getState().playing && container.current) {
+                instance.setScroll(Math.max(0, t * pxPerSec - container.current.clientWidth / 2));
+              }
+            }
+          } else if (last !== 0) {
+            last = 0;
+            instance.setTime(0);
+          }
+          raf = requestAnimationFrame(follow);
+        };
+        raf = requestAnimationFrame(follow);
         sections.forEach((s, i) => {
           const el = document.createElement("span");
           el.textContent = s.name;
@@ -93,7 +130,9 @@ export function Waveform({
           });
         });
         events
-          .filter((e) => ["energy_surge", "dynamic_drop", "rhythmic_entrance", "vocal_entrance", "key_change", "emotional_peak"].includes(e.type))
+          .filter((e) =>
+            ["energy_surge", "dynamic_drop", "rhythmic_entrance", "vocal_entrance", "key_change", "emotional_peak"].includes(e.type),
+          )
           .forEach((e, i) => {
             const marker = document.createElement("span");
             marker.title = `${mmss(e.time)} · ${e.label}`;
@@ -115,17 +154,20 @@ export function Waveform({
       });
       regions.on("region-clicked", (r, e) => {
         e.stopPropagation();
-        usePlayer.getState().seek(r.start);
+        if (isActive()) usePlayer.getState().seek(r.start);
       });
       try {
-        await instance.load(new URL(src, window.location.href).href);
+        await instance.load(url);
       } catch {
         /* decoding errors surface through the media element */
       }
     })();
     return () => {
       destroyed = true;
+      cancelAnimationFrame(raf);
       instance?.destroy();
+      shadow.removeAttribute("src");
+      shadow.load();
       ws.current = null;
       setReady(false);
     };
@@ -186,8 +228,7 @@ export function Waveform({
               onClick={() => {
                 usePlayer.getState().setLoop(null);
                 const regions = ws.current?.getActivePlugins().find((p) => "getRegions" in p) as
-                  | { getRegions: () => { id: string; remove: () => void }[] }
-                  | undefined;
+                  { getRegions: () => { id: string; remove: () => void }[] } | undefined;
                 regions?.getRegions().forEach((r) => !r.id.startsWith("sec-") && !r.id.startsWith("ev-") && r.remove());
               }}
             >

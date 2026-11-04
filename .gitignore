@@ -6,6 +6,7 @@ __pycache__/
 
 # Runtime data — uploaded audio and analyses never belong in version control
 backend/data/
+backend/data-*/
 
 # Downloaded models (fetch with backend/scripts/download_models.py)
 backend/model_store/essentia/*.onnx
@@ -24,6 +25,7 @@ backend/.env
 # Node / Next.js
 frontend/node_modules/
 frontend/.next/
+frontend/.next-*/
 frontend/next-env.d.ts
 frontend/*.tsbuildinfo
 

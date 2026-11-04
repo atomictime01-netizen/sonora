@@ -57,6 +57,14 @@ export interface LoadedTrack {
   duration: number;
 }
 
+export function absoluteSrc(src: string): string {
+  return new URL(src, window.location.href).href;
+}
+
+function isTrackSrc(audio: HTMLAudioElement, t: LoadedTrack): boolean {
+  return audio.src === absoluteSrc(t.src);
+}
+
 interface PlayerState {
   track: LoadedTrack | null;
   playing: boolean;
@@ -95,16 +103,24 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   load: (t, autoplay = false) => {
     const audio = getAudio();
     const current = get().track;
-    if (current?.id !== t.id) {
+    if (current?.id !== t.id || !isTrackSrc(audio, t)) {
+      // Switching source on a playing element does not reliably fire "pause", so reset state here.
+      audio.pause();
       audio.src = t.src;
       audio.load();
-      set({ track: t, time: 0, duration: t.duration, loop: null, loopEnabled: false, error: null });
+      set({ track: t, playing: false, time: 0, duration: t.duration, loop: null, loopEnabled: false, error: null });
     }
     if (autoplay) get().play();
   },
   play: () => {
     const audio = getAudio();
-    if (!audio.src) return;
+    const { track } = get();
+    if (!track) return;
+    // The store is the only authority on what plays: repair the source if anything else changed it.
+    if (!isTrackSrc(audio, track)) {
+      audio.src = track.src;
+      audio.load();
+    }
     getAnalyser();
     audio.play().catch((e: Error) => set({ error: e.message }));
   },

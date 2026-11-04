@@ -1,10 +1,4 @@
-export type DimensionKey =
-  | "energy"
-  | "danceability"
-  | "valence"
-  | "acousticness"
-  | "instrumentalness"
-  | "emotional_intensity";
+export type DimensionKey = "energy" | "danceability" | "valence" | "acousticness" | "instrumentalness" | "emotional_intensity";
 
 export interface Component {
   key: string;
@@ -306,6 +300,14 @@ export interface SystemInfo {
   llm: { configured: boolean; provider: string; label: string; recipient: string; model: string | null; effort: string; data_sent: string };
   remote_audio_llm: { configured: boolean; model: string | null };
   evaluated_not_shipped: { id: string; reason: string }[];
-  storage: { analyses: number; bytes: number; location: string; ephemeral_ttl_minutes: number; history_enabled: boolean };
+  storage: {
+    analyses: number;
+    bytes: number;
+    location: string;
+    ephemeral_ttl_minutes: number;
+    audio_retention_minutes?: number;
+    history_enabled: boolean;
+  };
+  public?: boolean;
   privacy: string[];
 }

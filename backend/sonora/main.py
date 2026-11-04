@@ -3,6 +3,11 @@
 Run:  uvicorn sonora.main:app --host 127.0.0.1 --port 8000
 The server binds to localhost by default; uploaded audio is only served back to the
 browser that runs the SONORA frontend and is never exposed publicly.
+
+With SONORA_PUBLIC=true (a hosted instance shared by many visitors) every request carries a
+random per-browser client key (X-Sonora-Client). Visitors only see their own analyses, there
+is no shared library, audio is deleted shortly after analysis, and results expire; each
+visitor's library lives in their own browser and can be restored to the server on demand.
 """
 
 from __future__ import annotations
@@ -10,7 +15,9 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import io
 import logging
+import re
 import shutil
 import threading
 import time
@@ -64,7 +71,7 @@ def _cleanup_loop() -> None:
                 log.info("cleanup: %s", res)
         except Exception as exc:  # noqa: BLE001
             log.warning("cleanup failed: %s", exc)
-        time.sleep(600)
+        time.sleep(120 if settings.public_mode else 600)
 
 
 @asynccontextmanager
@@ -88,8 +95,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="SONORA API", version=__version__, lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"],
-                   expose_headers=["Content-Disposition"])
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_origin_regex=settings.cors_origin_regex,
+                   allow_methods=["*"], allow_headers=["*"], expose_headers=["Content-Disposition"], max_age=3600)
 
 
 @app.middleware("http")
@@ -105,8 +112,30 @@ async def security_headers(request: Request, call_next):
 # helpers
 # ---------------------------------------------------------------------------
 
+CLIENT_KEY = re.compile(r"^[0-9a-f]{32,64}$")
+
+
+def _client_ip(request: Request) -> str:
+    if settings.trust_proxy:
+        fwd = request.headers.get("x-forwarded-for", "")
+        if fwd:
+            return fwd.split(",")[0].strip()
+    return request.client.host if request.client else "local"
+
+
+def _owner(request: Request) -> str | None:
+    """Public mode: the visitor's identity is a random key their browser generated. Only its
+    hash is stored. Local single-user mode has no owners (returns None)."""
+    if not settings.public_mode:
+        return None
+    key = request.headers.get("x-sonora-client", "").strip().lower()
+    if not CLIENT_KEY.match(key):
+        raise HTTPException(401, "Missing client key. Reload the page.")
+    return hashlib.sha256(key.encode()).hexdigest()[:40]
+
+
 def _limit(request: Request, bucket: str, per_hour: int) -> None:
-    key = f"{bucket}:{request.client.host if request.client else 'local'}"
+    key = f"{bucket}:{_client_ip(request)}"
     q = state.rate[key]
     now = time.time()
     while q and now - q[0] > 3600:
@@ -116,17 +145,19 @@ def _limit(request: Request, bucket: str, per_hour: int) -> None:
     q.append(now)
 
 
-def _record(analysis_id: str) -> dict:
+def _record(request: Request, analysis_id: str) -> dict:
     if not Store.valid_id(analysis_id):
         raise HTTPException(404, "Analysis not found")
     rec = state.store.get(analysis_id)
-    if rec is None:
+    owner = _owner(request)
+    # Someone else's analysis is indistinguishable from a missing one.
+    if rec is None or (owner is not None and rec.get("owner") != owner):
         raise HTTPException(404, "Analysis not found")
     return rec
 
 
-def _load_result(analysis_id: str) -> dict:
-    _record(analysis_id)
+def _load_result(request: Request, analysis_id: str) -> dict:
+    _record(request, analysis_id)
     path = result_path(state.store, analysis_id)
     if not path.exists():
         raise HTTPException(409, "Analysis is not complete yet")
@@ -143,6 +174,15 @@ def _gzip(request: Request, body: bytes, media_type: str, headers: dict | None =
     return Response(content=body, media_type=media_type, headers=headers)
 
 
+def _check_active(owner: str | None) -> None:
+    """Public mode: one visitor cannot fill the shared queue."""
+    if owner is None:
+        return
+    active = [r for r in state.store.list(include_ephemeral=True, limit=50, owner=owner) if r["status"] in ("queued", "running")]
+    if len(active) >= settings.max_active_per_client:
+        raise HTTPException(429, f"You already have {len(active)} analyses in progress. Wait for one to finish.")
+
+
 def _public(rec: dict) -> dict:
     job = state.jobs.active_for(rec["id"])
     return {
@@ -152,6 +192,7 @@ def _public(rec: dict) -> dict:
         "summary": rec["summary"], "error": rec["error"], "job_id": job.id if job else rec.get("job_id"),
         "engine_version": rec["engine_version"], "stale_engine": bool(rec["engine_version"]) and rec["engine_version"] != ENGINE_VERSION,
         "probe": rec["probe"],
+        "has_audio": bool(rec.get("playback_file")),
     }
 
 
@@ -201,15 +242,34 @@ def system():
         "remote_audio_llm": {"configured": bool(settings.remote_audio_llm_url), "model": settings.remote_audio_llm_model},
         "evaluated_not_shipped": EVALUATED_NOT_SHIPPED,
         "methodology": _methodology(),
-        "storage": {**state.store.usage(), "ephemeral_ttl_minutes": settings.ephemeral_ttl_minutes,
-                    "history_enabled": state.store.get_setting("history_enabled", settings.history_enabled_default)},
-        "privacy": [
+        "public": settings.public_mode,
+        "storage": _storage_info(),
+        "privacy": _PUBLIC_PRIVACY() if settings.public_mode else [
             "Audio is decoded and analysed on this machine; the server listens on localhost only by default.",
             "Uploaded files are stored under the data folder shown here and are never published.",
             "With history off, analyses (audio included) are deleted automatically after the retention window.",
             f"AI explanations and Ask SONORA send only derived numbers (never audio) to {settings.llm_recipient}; switch them off per analysis or with SONORA_LLM_PROVIDER=none.",
         ],
     }
+
+
+def _storage_info() -> dict:
+    if settings.public_mode:
+        return {"analyses": 0, "bytes": 0, "location": "your browser", "ephemeral_ttl_minutes": settings.ephemeral_ttl_minutes,
+                "audio_retention_minutes": settings.audio_retention_minutes, "history_enabled": False}
+    return {**state.store.usage(), "ephemeral_ttl_minutes": settings.ephemeral_ttl_minutes,
+            "history_enabled": state.store.get_setting("history_enabled", settings.history_enabled_default)}
+
+
+def _PUBLIC_PRIVACY() -> list[str]:
+    hours = max(1, round(settings.ephemeral_ttl_minutes / 60))
+    return [
+        "Your library (audio, results and visuals) is stored only in this browser. Clearing this site's data removes it.",
+        f"Uploaded audio is analysed on the SONORA server and deleted from it about {settings.audio_retention_minutes} minutes after the analysis finishes.",
+        f"Results stay on the server for up to {hours} h so Ask SONORA and exports work, then are deleted; your browser sends them back when needed.",
+        "Each browser has its own random key; nobody else can list or open your analyses.",
+        f"AI explanations and Ask SONORA send only derived numbers (never audio) to {settings.llm_recipient}.",
+    ]
 
 
 def _methodology() -> dict:
@@ -244,7 +304,9 @@ class SettingsIn(BaseModel):
 
 
 @app.put("/api/settings")
-def put_settings(body: SettingsIn):
+def put_settings(request: Request, body: SettingsIn):
+    if settings.public_mode:
+        raise HTTPException(403, "History lives in your browser on this server.")
     if body.history_enabled is not None:
         state.store.set_setting("history_enabled", body.history_enabled)
     return {"history_enabled": state.store.get_setting("history_enabled", settings.history_enabled_default)}
@@ -252,6 +314,8 @@ def put_settings(body: SettingsIn):
 
 @app.post("/api/maintenance/cleanup")
 def run_cleanup():
+    if settings.public_mode:
+        raise HTTPException(403, "Not available on a public server.")
     return state.store.cleanup()
 
 
@@ -264,8 +328,10 @@ async def create_analysis(request: Request, file: UploadFile = File(...), mode: 
                           retain: str | None = Form(None), use_llm: str = Form("true"), reuse: str = Form("true"),
                           use_remote_audio_llm: str = Form("false")):
     _limit(request, "upload", settings.uploads_per_hour)
+    owner = _owner(request)
     if mode not in ("quick", "deep"):
         raise HTTPException(400, "mode must be 'quick' or 'deep'")
+    _check_active(owner)
     max_bytes = settings.max_upload_mb * 1024 * 1024
     length = request.headers.get("content-length")
     if length and length.isdigit() and int(length) > max_bytes + 1024 * 1024:
@@ -299,7 +365,7 @@ async def create_analysis(request: Request, file: UploadFile = File(...), mode: 
             raise HTTPException(400, f"Recording is too short ({info.duration:.1f} s).")
         digest = sha.hexdigest()
         if reuse.lower() == "true" and use_remote_audio_llm.lower() != "true":
-            cached = state.store.find_cached(digest, mode, ENGINE_VERSION)
+            cached = state.store.find_cached(digest, mode, ENGINE_VERSION, owner=owner)
             if cached:
                 return {"analysis_id": cached["id"], "job_id": None, "cached": True}
         analysis_id = Store.new_id()
@@ -314,11 +380,13 @@ async def create_analysis(request: Request, file: UploadFile = File(...), mode: 
             raise HTTPException(415, str(exc)) from exc
         retained = (retain.lower() == "true") if retain is not None else bool(
             state.store.get_setting("history_enabled", settings.history_enabled_default))
+        if owner is not None:
+            retained = False  # public mode: the server copy is temporary; the browser keeps the library
         state.store.create(
             id=analysis_id, status="queued", mode=mode, title=info.tags.get("title") or Path(name).stem,
             artist=info.tags.get("artist"), filename=name, duration=info.duration, format=ext.lstrip("."),
             size_bytes=size, sha256=digest, retained=int(retained), engine_version=ENGINE_VERSION,
-            audio_file=audio_file, playback_file=playback.name, probe_json=json.dumps(info.to_dict()),
+            audio_file=audio_file, playback_file=playback.name, probe_json=json.dumps(info.to_dict()), owner=owner,
         )
         job = state.jobs.submit(analysis_id, mode, {"display_name": name, "sha256": digest, "use_llm": use_llm.lower() == "true",
                                                     "use_remote_audio_llm": use_remote_audio_llm.lower() == "true"})
@@ -329,13 +397,15 @@ async def create_analysis(request: Request, file: UploadFile = File(...), mode: 
 
 
 @app.get("/api/analyses")
-def list_analyses(all: bool = False):
-    return {"analyses": [_public(r) for r in state.store.list(include_ephemeral=all)]}
+def list_analyses(request: Request, all: bool = False):
+    owner = _owner(request)
+    rows = state.store.list(include_ephemeral=all or owner is not None, owner=owner)
+    return {"analyses": [_public(r) for r in rows]}
 
 
 @app.get("/api/analyses/{analysis_id}")
-def get_analysis(analysis_id: str):
-    rec = _record(analysis_id)
+def get_analysis(request: Request, analysis_id: str):
+    rec = _record(request, analysis_id)
     out = _public(rec)
     job = state.jobs.active_for(analysis_id)
     out["job"] = state.jobs.get(job.id) if job else None
@@ -344,7 +414,7 @@ def get_analysis(analysis_id: str):
 
 @app.get("/api/analyses/{analysis_id}/result")
 def get_result(request: Request, analysis_id: str):
-    _record(analysis_id)
+    _record(request, analysis_id)
     path = result_path(state.store, analysis_id)
     if not path.exists():
         raise HTTPException(409, "Analysis is not complete yet")
@@ -357,8 +427,8 @@ class PatchIn(BaseModel):
 
 
 @app.patch("/api/analyses/{analysis_id}")
-def patch_analysis(analysis_id: str, body: PatchIn):
-    _record(analysis_id)
+def patch_analysis(request: Request, analysis_id: str, body: PatchIn):
+    _record(request, analysis_id)
     fields = {}
     if body.retained is not None:
         fields["retained"] = int(body.retained)
@@ -366,12 +436,12 @@ def patch_analysis(analysis_id: str, body: PatchIn):
         fields["title"] = body.title.strip()
     if fields:
         state.store.update(analysis_id, **fields)
-    return _public(_record(analysis_id))
+    return _public(_record(request, analysis_id))
 
 
 @app.delete("/api/analyses/{analysis_id}")
-def delete_analysis(analysis_id: str):
-    _record(analysis_id)
+def delete_analysis(request: Request, analysis_id: str):
+    _record(request, analysis_id)
     job = state.jobs.active_for(analysis_id)
     if job:
         state.jobs.cancel(job.id)
@@ -380,11 +450,11 @@ def delete_analysis(analysis_id: str):
 
 
 @app.delete("/api/analyses")
-def delete_all(confirm: str = ""):
+def delete_all(request: Request, confirm: str = ""):
     if confirm != "delete-all":
         raise HTTPException(400, "Pass confirm=delete-all to delete every analysis.")
     n = 0
-    for rec in state.store.list(include_ephemeral=True, limit=10000):
+    for rec in state.store.list(include_ephemeral=True, limit=10000, owner=_owner(request)):
         job = state.jobs.active_for(rec["id"])
         if job:
             state.jobs.cancel(job.id)
@@ -402,19 +472,22 @@ class ReanalyseIn(BaseModel):
 @app.post("/api/analyses/{analysis_id}/reanalyse")
 def reanalyse(request: Request, analysis_id: str, body: ReanalyseIn):
     _limit(request, "upload", settings.uploads_per_hour)
-    rec = _record(analysis_id)
+    rec = _record(request, analysis_id)
     if body.mode not in ("quick", "deep"):
         raise HTTPException(400, "mode must be 'quick' or 'deep'")
     if state.jobs.active_for(analysis_id):
         raise HTTPException(409, "This recording is already being analysed")
+    if not rec.get("audio_file") or not (state.store.dir_for(analysis_id) / rec["audio_file"]).exists():
+        raise HTTPException(410, "The server no longer has this audio. Restore it first.")
+    _check_active(_owner(request))
     job = state.jobs.submit(analysis_id, body.mode, {"display_name": rec["filename"], "sha256": rec["sha256"], "use_llm": body.use_llm,
                                                      "use_remote_audio_llm": body.use_remote_audio_llm})
     return {"analysis_id": analysis_id, "job_id": job.id}
 
 
 @app.get("/api/analyses/{analysis_id}/audio")
-def get_audio(analysis_id: str):
-    rec = _record(analysis_id)
+def get_audio(request: Request, analysis_id: str):
+    rec = _record(request, analysis_id)
     path = state.store.dir_for(analysis_id) / rec["playback_file"]
     if not path.exists():
         raise HTTPException(404, "Audio no longer available")
@@ -424,13 +497,133 @@ def get_audio(analysis_id: str):
 
 @app.get("/api/analyses/{analysis_id}/visual/{kind}")
 def get_visual(request: Request, analysis_id: str, kind: str):
-    _record(analysis_id)
+    _record(request, analysis_id)
     if kind not in VISUAL_KINDS:
         raise HTTPException(404, "Unknown visual")
     path = state.store.dir_for(analysis_id) / "visuals" / f"{kind}.u8"
     if not path.exists():
         raise HTTPException(404, "Visual not available for this analysis mode")
     return _gzip(request, path.read_bytes(), "application/octet-stream")
+
+
+@app.get("/api/analyses/{analysis_id}/clap")
+def get_clap(request: Request, analysis_id: str):
+    """CLAP embeddings (Deep mode), so a browser-held library can restore the descriptor probe."""
+    _record(request, analysis_id)
+    path = state.store.dir_for(analysis_id) / "clap.npz"
+    if not path.exists():
+        raise HTTPException(404, "No CLAP embeddings for this analysis")
+    return Response(path.read_bytes(), media_type="application/octet-stream", headers={"Cache-Control": "private, no-cache"})
+
+
+MAX_RESTORE_JSON = 16 * 1024 * 1024
+MAX_RESTORE_CLAP = 8 * 1024 * 1024
+
+
+def _summary_of(result: dict) -> dict:
+    return {
+        "scores": {k: v["value"] for k, v in result["scores"].items()},
+        "moods": [m["name"] for m in result["moods"][:3]],
+        "bpm": result["fingerprint"].get("bpm"),
+        "key": result["fingerprint"].get("key"),
+    }
+
+
+async def _read_capped(upload: UploadFile, cap: int, what: str) -> bytes:
+    raw = await upload.read(cap + 1)
+    if len(raw) > cap:
+        raise HTTPException(413, f"{what} is too large.")
+    return raw
+
+
+@app.post("/api/analyses/{analysis_id}/restore")
+async def restore_analysis(request: Request, analysis_id: str, result: UploadFile | None = File(None),
+                           clap: UploadFile | None = File(None), audio: UploadFile | None = File(None)):
+    """Give the server back a copy of an analysis this browser keeps, after the server's copy expired.
+
+    Only what is missing is written: the result (needed by Ask SONORA, exports and comparisons),
+    CLAP embeddings (the descriptor probe) and the audio (re-analysis). Restored copies are
+    temporary like any other analysis on a public server.
+    """
+    _limit(request, "restore", settings.asks_per_hour)
+    if not Store.valid_id(analysis_id):
+        raise HTTPException(404, "Analysis not found")
+    owner = _owner(request)
+    rec = state.store.get(analysis_id)
+    if rec is not None and owner is not None and rec.get("owner") != owner:
+        raise HTTPException(409, "This analysis id is in use.")
+    if rec is not None and state.jobs.active_for(analysis_id):
+        return {"restored": [], "status": rec["status"]}
+    out = state.store.dir_for(analysis_id)
+    out.mkdir(parents=True, exist_ok=True)
+    restored: list[str] = []
+
+    rpath = result_path(state.store, analysis_id)
+    if not rpath.exists():
+        if result is None:
+            raise HTTPException(400, "Send the analysis result to restore it.")
+        try:
+            data = json.loads(await _read_capped(result, MAX_RESTORE_JSON, "The result"))
+            assert isinstance(data, dict) and data.get("id") == analysis_id
+            track, mode = data["track"], data["analysis"]["mode"]
+            assert mode in ("quick", "deep") and isinstance(data["scores"], dict) and isinstance(data["moods"], list)
+            summary = _summary_of(data)
+        except HTTPException:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(400, "That is not a SONORA analysis result.") from exc
+        rpath.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        fields = dict(status="complete", mode=mode, title=str(track.get("title") or "")[:200] or None,
+                      artist=(str(track["artist"])[:200] if track.get("artist") else None),
+                      filename=(str(track["filename"])[:200] if track.get("filename") else None),
+                      duration=float(track.get("duration") or 0), format=str(track.get("container") or "")[:16] or None,
+                      size_bytes=int(track.get("size_bytes") or 0), sha256=track.get("sha256"),
+                      engine_version=str((data.get("engine") or {}).get("version") or "")[:40] or None,
+                      summary_json=json.dumps(summary), error=None)
+        if rec is None:
+            state.store.create(id=analysis_id, retained=0 if owner is not None else 1, owner=owner, **fields)
+        else:
+            state.store.update(analysis_id, **fields)
+        restored.append("result")
+
+    cpath = out / "clap.npz"
+    if clap is not None and not cpath.exists():
+        raw = await _read_capped(clap, MAX_RESTORE_CLAP, "The CLAP data")
+        try:
+            with np.load(io.BytesIO(raw), allow_pickle=False) as z:
+                assert {"global_emb", "window_embs", "centres"} <= set(z.files)
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(400, "Invalid CLAP data.") from exc
+        cpath.write_bytes(raw)
+        restored.append("clap")
+
+    rec = state.store.get(analysis_id)
+    has_audio = bool(rec and rec.get("audio_file") and (out / rec["audio_file"]).exists())
+    if audio is not None and not has_audio:
+        name = Path(audio.filename or "upload").name[:200]
+        ext = Path(name).suffix.lower()
+        if ext not in ALLOWED_EXTENSIONS:
+            raise HTTPException(415, f"Unsupported file type '{ext or 'none'}'.")
+        max_bytes = settings.max_upload_mb * 1024 * 1024
+        dest = out / f"original{ext}"
+        size = 0
+        with open(dest, "wb") as fh:
+            while chunk := await audio.read(1024 * 1024):
+                size += len(chunk)
+                if size > max_bytes:
+                    dest.unlink(missing_ok=True)
+                    raise HTTPException(413, f"File is larger than the {settings.max_upload_mb} MB limit.")
+                fh.write(chunk)
+        try:
+            check_extension_and_magic(dest, name)
+            info = await run_in_threadpool(probe, dest)
+            playback = await run_in_threadpool(make_playback_copy, dest, out, info)
+        except AudioError as exc:
+            dest.unlink(missing_ok=True)
+            raise HTTPException(415, str(exc)) from exc
+        state.store.update(analysis_id, audio_file=dest.name, playback_file=playback.name, probe_json=json.dumps(info.to_dict()))
+        restored.append("audio")
+    return {"restored": restored, "status": state.store.get(analysis_id)["status"]}
 
 
 # ---------------------------------------------------------------------------
@@ -444,24 +637,24 @@ def _safe_name(result: dict) -> str:
 
 @app.get("/api/analyses/{analysis_id}/export/json")
 def export_json(request: Request, analysis_id: str):
-    result = _load_result(analysis_id)
+    result = _load_result(request, analysis_id)
     body = json.dumps(result, ensure_ascii=False, indent=1).encode("utf-8")
     return _gzip(request, body, "application/json",
                  {"Content-Disposition": f'attachment; filename="{_safe_name(result)}.sonora.json"'})
 
 
 @app.get("/api/analyses/{analysis_id}/export/{kind}.csv")
-def export_csv(analysis_id: str, kind: str):
+def export_csv(request: Request, analysis_id: str, kind: str):
     if kind not in CSV_KINDS:
         raise HTTPException(404, f"Unknown table; choose one of {', '.join(CSV_KINDS)}")
-    result = _load_result(analysis_id)
+    result = _load_result(request, analysis_id)
     return Response(to_csv(result, kind), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{_safe_name(result)}.{kind}.csv"'})
 
 
 @app.get("/api/analyses/{analysis_id}/report.html")
-def export_report(analysis_id: str, download: bool = False):
-    result = _load_result(analysis_id)
+def export_report(request: Request, analysis_id: str, download: bool = False):
+    result = _load_result(request, analysis_id)
     headers = {"Content-Disposition": f'attachment; filename="{_safe_name(result)}.report.html"'} if download else {}
     headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; img-src data:"
     return Response(to_html_report(result), media_type="text/html; charset=utf-8", headers=headers)
@@ -484,7 +677,7 @@ def _sse(event: dict) -> str:
 @app.post("/api/analyses/{analysis_id}/ask")
 def ask(request: Request, analysis_id: str, body: AskIn):
     _limit(request, "ask", settings.asks_per_hour)
-    result = _load_result(analysis_id)
+    result = _load_result(request, analysis_id)
     use_claude = body.engine in ("claude", "ai") or (body.engine == "auto" and settings.llm_configured)
     if use_claude and not settings.llm_configured:
         raise HTTPException(400, "No AI provider is configured on this server (SONORA_LLM_PROVIDER).")
@@ -515,9 +708,9 @@ class ProbeIn(BaseModel):
 
 
 @app.post("/api/analyses/{analysis_id}/probe")
-def clap_probe(analysis_id: str, body: ProbeIn):
+def clap_probe(request: Request, analysis_id: str, body: ProbeIn):
     """Zero-shot: how well does an arbitrary phrase describe this recording (CLAP)?"""
-    _record(analysis_id)
+    _record(request, analysis_id)
     clap: ClapEngine | None = state.engines.get("clap")
     emb = load_embeddings(state.store.dir_for(analysis_id) / "clap.npz")
     if clap is None or not clap.installed():
@@ -551,8 +744,8 @@ class CompareIn(BaseModel):
 
 
 @app.post("/api/compare")
-async def compare_tracks(body: CompareIn):
-    results = [_load_result(i) for i in dict.fromkeys(body.ids)]
+async def compare_tracks(request: Request, body: CompareIn):
+    results = [_load_result(request, i) for i in dict.fromkeys(body.ids)]
     if len(results) < 2:
         raise HTTPException(400, "Choose at least two different analyses")
     out = compare(results)
@@ -570,15 +763,20 @@ async def compare_tracks(body: CompareIn):
 
 
 @app.get("/api/jobs/{job_id}")
-def get_job(job_id: str):
+def get_job(request: Request, job_id: str):
     snap = state.jobs.get(job_id)
     if snap is None:
         raise HTTPException(404, "Job not found")
+    _record(request, snap["analysis_id"])
     return snap
 
 
 @app.post("/api/jobs/{job_id}/cancel")
-def cancel_job(job_id: str):
+def cancel_job(request: Request, job_id: str):
+    snap = state.jobs.get(job_id)
+    if snap is None:
+        raise HTTPException(404, "Job not found")
+    _record(request, snap["analysis_id"])
     if not state.jobs.cancel(job_id):
         raise HTTPException(409, "Job is not running")
     return {"cancelled": job_id}

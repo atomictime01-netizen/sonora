@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, Download, MessageSquare, Pause, Play, RefreshCw, Trash2 } from "lucide-react";
-import { api } from "@/lib/api";
+import { BROWSER_STORAGE, api } from "@/lib/api";
 import type { AnalysisRecord, AnalysisResult } from "@/lib/types";
 import { bytes, mmss } from "@/lib/format";
 import { useIsActive, usePlayer } from "@/lib/player";
@@ -31,7 +31,10 @@ function Menu({ label, icon, children }: { label: string; icon: React.ReactNode;
         <ChevronDown size={13} />
       </Button>
       {open && (
-        <div role="menu" className="absolute right-0 z-30 mt-1 w-60 rounded-lg border border-line-2 bg-panel-2 p-1 shadow-[0_12px_32px_rgba(0,0,0,0.5)]">
+        <div
+          role="menu"
+          className="absolute right-0 z-30 mt-1 w-60 rounded-lg border border-line-2 bg-panel-2 p-1 shadow-[0_12px_32px_rgba(0,0,0,0.5)]"
+        >
           {children(() => setOpen(false))}
         </div>
       )}
@@ -39,7 +42,19 @@ function Menu({ label, icon, children }: { label: string; icon: React.ReactNode;
   );
 }
 
-function MenuItem({ href, onClick, children, hint, download }: { href?: string; onClick?: () => void; children: React.ReactNode; hint?: string; download?: boolean }) {
+function MenuItem({
+  href,
+  onClick,
+  children,
+  hint,
+  download,
+}: {
+  href?: string;
+  onClick?: () => void;
+  children: React.ReactNode;
+  hint?: string;
+  download?: boolean;
+}) {
   const cls = "flex w-full flex-col rounded-md px-2.5 py-1.5 text-left text-[12px] text-ink-2 hover:bg-panel-3 hover:text-ink";
   const body = (
     <>
@@ -48,7 +63,14 @@ function MenuItem({ href, onClick, children, hint, download }: { href?: string; 
     </>
   );
   return href ? (
-    <a role="menuitem" href={href} className={cls} target={download ? undefined : "_blank"} rel="noreferrer" download={download || undefined}>
+    <a
+      role="menuitem"
+      href={href}
+      className={cls}
+      target={download ? undefined : "_blank"}
+      rel="noreferrer"
+      download={download || undefined}
+    >
       {body}
     </a>
   ) : (
@@ -77,7 +99,28 @@ export function TrackHeader({
   const playing = usePlayer((s) => s.playing) && active;
   const [retained, setRetained] = useState(record.retained);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const base = `/api/analyses/${result.id}`;
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  const runExport = async (kind: Parameters<typeof api.exportFile>[1], open = false) => {
+    setExportError(null);
+    // Open the tab inside the click so pop-up blockers allow it; fill it once the file arrives.
+    const tab = open ? window.open("", "_blank") : null;
+    try {
+      const { blob, filename } = await api.exportFile(result.id, kind);
+      const href = URL.createObjectURL(blob);
+      if (tab) tab.location.href = href;
+      else {
+        const a = document.createElement("a");
+        a.href = href;
+        a.download = filename;
+        a.click();
+      }
+      setTimeout(() => URL.revokeObjectURL(href), 60_000);
+    } catch (e) {
+      tab?.close();
+      setExportError(e instanceof Error ? e.message : "Export failed.");
+    }
+  };
 
   return (
     <header className="flex flex-wrap items-start justify-between gap-4">
@@ -124,34 +167,42 @@ export function TrackHeader({
           )}
         </Menu>
         <Menu label="Export" icon={<Download size={14} />}>
-          {() => (
+          {(close) => (
             <>
-              <MenuItem href={`${base}/report.html`} hint="Printable report — use your browser's Print → PDF">Open report</MenuItem>
-              <MenuItem href={`${base}/report.html?download=true`} download hint="Self-contained HTML file">Download report</MenuItem>
-              <MenuItem href={`${base}/export/json`} download hint="Everything, incl. models & configuration">JSON (full analysis)</MenuItem>
+              <MenuItem onClick={() => (close(), runExport("report", true))} hint="Printable report — use your browser's Print → PDF">
+                Open report
+              </MenuItem>
+              <MenuItem onClick={() => (close(), runExport("report"))} hint="Self-contained HTML file">
+                Download report
+              </MenuItem>
+              <MenuItem onClick={() => (close(), runExport("json"))} hint="Everything, incl. models & configuration">
+                JSON (full analysis)
+              </MenuItem>
               <div className="my-1 h-px bg-line" />
               {(["summary", "moods", "timeline", "fingerprint", "sections", "events"] as const).map((k) => (
-                <MenuItem key={k} href={`${base}/export/${k}.csv`} download>
+                <MenuItem key={k} onClick={() => (close(), runExport(`${k}.csv`))}>
                   CSV · {k}
                 </MenuItem>
               ))}
             </>
           )}
         </Menu>
-        <div className="flex items-center gap-3 rounded-md border border-line px-3 py-1.5">
-          <Toggle
-            checked={retained}
-            onChange={async (v) => {
-              setRetained(v);
-              try {
-                await api.patch(result.id, { retained: v });
-              } catch {
-                setRetained(!v);
-              }
-            }}
-            label="Keep in library"
-          />
-        </div>
+        {!BROWSER_STORAGE && (
+          <div className="flex items-center gap-3 rounded-md border border-line px-3 py-1.5">
+            <Toggle
+              checked={retained}
+              onChange={async (v) => {
+                setRetained(v);
+                try {
+                  await api.patch(result.id, { retained: v });
+                } catch {
+                  setRetained(!v);
+                }
+              }}
+              label="Keep in library"
+            />
+          </div>
+        )}
         {confirmDelete ? (
           <span className="flex items-center gap-1">
             <Button
@@ -174,6 +225,7 @@ export function TrackHeader({
           </Button>
         )}
       </div>
+      {exportError && <p className="w-full text-right text-[12px] text-critical">{exportError}</p>}
     </header>
   );
 }

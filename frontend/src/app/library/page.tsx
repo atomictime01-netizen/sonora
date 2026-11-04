@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Search, Trash2 } from "lucide-react";
-import { api } from "@/lib/api";
+import { BROWSER_STORAGE, api } from "@/lib/api";
 import type { AnalysisRecord, SystemInfo } from "@/lib/types";
 import { bytes, mmss, relativeTime } from "@/lib/format";
 import { ProfileStrip } from "@/components/library/RecentList";
@@ -16,6 +16,14 @@ export default function LibraryPage() {
   const [scope, setScope] = useState<"kept" | "all">("kept");
   const [confirmAll, setConfirmAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [localBytes, setLocalBytes] = useState<number | null>(null);
+  useEffect(() => {
+    if (!BROWSER_STORAGE) return;
+    navigator.storage
+      ?.estimate?.()
+      .then((e) => setLocalBytes(e.usage ?? null))
+      .catch(() => undefined);
+  }, [items]);
 
   const load = () => {
     api
@@ -25,7 +33,10 @@ export default function LibraryPage() {
         setError(null);
       })
       .catch(() => setError("Could not reach the SONORA analysis server. Check that the backend is running, then retry."));
-    api.system().then(setSys).catch(() => undefined);
+    api
+      .system()
+      .then(setSys)
+      .catch(() => undefined);
   };
   useEffect(load, []);
 
@@ -33,8 +44,9 @@ export default function LibraryPage() {
     const needle = q.trim().toLowerCase();
     return (items ?? []).filter(
       (r) =>
-        (scope === "all" || r.retained) &&
-        (!needle || [r.title, r.filename, r.artist, r.summary?.key, ...(r.summary?.moods ?? [])].some((v) => v?.toLowerCase().includes(needle))),
+        (BROWSER_STORAGE || scope === "all" || r.retained) &&
+        (!needle ||
+          [r.title, r.filename, r.artist, r.summary?.key, ...(r.summary?.moods ?? [])].some((v) => v?.toLowerCase().includes(needle))),
     );
   }, [items, q, scope]);
 
@@ -44,7 +56,12 @@ export default function LibraryPage() {
         <div>
           <h1 className="text-[24px] font-semibold tracking-[-0.01em] text-ink">Library</h1>
           <p className="mt-1 text-[13px] text-ink-3">
-            {sys ? (
+            {BROWSER_STORAGE ? (
+              <>
+                {items?.length ?? 0} analyses saved in this browser
+                {localBytes !== null ? ` · ${bytes(localBytes)}` : ""}. Clearing this site&apos;s data removes them.
+              </>
+            ) : sys ? (
               <>
                 {sys.storage.analyses} analyses · {bytes(sys.storage.bytes)} on disk at <span className="num">{sys.storage.location}</span>
               </>
@@ -53,7 +70,7 @@ export default function LibraryPage() {
             )}
           </p>
         </div>
-        {sys && (
+        {sys && !BROWSER_STORAGE && (
           <div className="max-w-sm rounded-lg border border-line px-4 py-3">
             <Toggle
               checked={sys.storage.history_enabled}
@@ -79,15 +96,17 @@ export default function LibraryPage() {
             className="h-9 w-72 rounded-md border border-line-2 bg-panel pl-8 pr-3 text-[13px] text-ink placeholder:text-ink-3 focus:border-violet focus:outline-none"
           />
         </label>
-        <Segmented
-          label="Which analyses"
-          value={scope}
-          onChange={setScope}
-          options={[
-            { id: "kept", label: "Kept" },
-            { id: "all", label: "Including temporary" },
-          ]}
-        />
+        {!BROWSER_STORAGE && (
+          <Segmented
+            label="Which analyses"
+            value={scope}
+            onChange={setScope}
+            options={[
+              { id: "kept", label: "Kept" },
+              { id: "all", label: "Including temporary" },
+            ]}
+          />
+        )}
         <div className="ml-auto">
           {confirmAll ? (
             <span className="flex items-center gap-2">
@@ -127,8 +146,17 @@ export default function LibraryPage() {
         {items === null && error ? null : items === null ? (
           <Spinner />
         ) : visible.length === 0 ? (
-          <EmptyState title={items.length ? "No analyses match" : "Your library is empty"} action={<Link href="/" className="text-[13px] text-violet-2 hover:text-ink">Analyse a recording →</Link>}>
-            {items.length ? "Try a different search or include temporary analyses." : "Analyses you keep are listed here until you delete them."}
+          <EmptyState
+            title={items.length ? "No analyses match" : "Your library is empty"}
+            action={
+              <Link href="/" className="text-[13px] text-violet-2 hover:text-ink">
+                Analyse a recording →
+              </Link>
+            }
+          >
+            {items.length
+              ? "Try a different search or include temporary analyses."
+              : "Analyses you keep are listed here until you delete them."}
           </EmptyState>
         ) : (
           <div className="overflow-x-auto rounded-lg border border-line bg-panel">
@@ -140,7 +168,7 @@ export default function LibraryPage() {
                   <th className="px-3 py-2.5 font-normal">Tempo · key</th>
                   <th className="px-3 py-2.5 font-normal">Moods</th>
                   <th className="px-3 py-2.5 font-normal">Analysed</th>
-                  <th className="px-3 py-2.5 font-normal">Kept</th>
+                  {!BROWSER_STORAGE && <th className="px-3 py-2.5 font-normal">Kept</th>}
                   <th className="px-4 py-2.5" />
                 </tr>
               </thead>
@@ -156,7 +184,11 @@ export default function LibraryPage() {
                       </span>
                     </td>
                     <td className="px-3 py-2.5">
-                      {r.status === "complete" && r.summary ? <ProfileStrip scores={r.summary.scores} /> : <Chip tone={r.status === "failed" ? "critical" : "violet"}>{r.status}</Chip>}
+                      {r.status === "complete" && r.summary ? (
+                        <ProfileStrip scores={r.summary.scores} />
+                      ) : (
+                        <Chip tone={r.status === "failed" ? "critical" : "violet"}>{r.status}</Chip>
+                      )}
                     </td>
                     <td className="num px-3 py-2.5 text-ink-2">
                       {r.summary?.bpm ? `${Math.round(r.summary.bpm)} BPM` : "–"}
@@ -169,16 +201,18 @@ export default function LibraryPage() {
                         <Chip>{r.mode}</Chip>
                       </span>
                     </td>
-                    <td className="px-3 py-2.5">
-                      <Toggle
-                        checked={r.retained}
-                        onChange={async (v) => {
-                          await api.patch(r.id, { retained: v });
-                          load();
-                        }}
-                        label={r.retained ? "Kept" : "Temporary"}
-                      />
-                    </td>
+                    {!BROWSER_STORAGE && (
+                      <td className="px-3 py-2.5">
+                        <Toggle
+                          checked={r.retained}
+                          onChange={async (v) => {
+                            await api.patch(r.id, { retained: v });
+                            load();
+                          }}
+                          label={r.retained ? "Kept" : "Temporary"}
+                        />
+                      </td>
+                    )}
                     <td className="px-4 py-2.5 text-right">
                       <Button
                         size="sm"

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { BROWSER_STORAGE, api } from "@/lib/api";
 import { DIMENSIONS, DIM_COLOR, DIM_SHORT } from "@/lib/palette";
 import { mmss, relativeTime } from "@/lib/format";
 import type { AnalysisRecord } from "@/lib/types";
@@ -35,7 +35,9 @@ export function RecentList({ limit = 6 }: { limit?: number }) {
   if (items.length === 0)
     return (
       <EmptyState title="No analyses yet">
-        Your first analysis will appear here. With “Keep in library” on, it stays until you delete it.
+        {BROWSER_STORAGE
+          ? "Your first analysis will appear here. Your library is saved in this browser."
+          : "Your first analysis will appear here. With “Keep in library” on, it stays until you delete it."}
       </EmptyState>
     );
   return (
@@ -51,7 +53,9 @@ export function RecentList({ limit = 6 }: { limit?: number }) {
                 {r.summary?.bpm ? ` · ${Math.round(r.summary.bpm)} BPM` : ""}
               </p>
             </div>
-            {r.summary?.moods?.length ? <span className="hidden truncate text-[12px] text-ink-2 lg:block">{r.summary.moods.join(" · ")}</span> : null}
+            {r.summary?.moods?.length ? (
+              <span className="hidden truncate text-[12px] text-ink-2 lg:block">{r.summary.moods.join(" · ")}</span>
+            ) : null}
             {r.status === "complete" && r.summary ? (
               <ProfileStrip scores={r.summary.scores} />
             ) : (

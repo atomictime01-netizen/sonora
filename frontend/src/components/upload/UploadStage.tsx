@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FileAudio, Upload, X } from "lucide-react";
-import { ApiError, api, uploadAnalysis } from "@/lib/api";
+import { ApiError, BROWSER_STORAGE, api, uploadAnalysis } from "@/lib/api";
 import { bytes, mmss } from "@/lib/format";
 import type { SystemInfo } from "@/lib/types";
 import { Button, Segmented, Toggle, cx } from "@/components/ui";
@@ -95,7 +95,14 @@ export function UploadStage() {
     try {
       const res = await uploadAnalysis(
         picked.file,
-        { mode, retain: retain ?? undefined, useLlm: useLlm && !!sys?.llm.configured, reuse, remoteAudio: remoteAudio && mode === "deep" },
+        {
+          mode,
+          retain: retain ?? undefined,
+          useLlm: useLlm && !!sys?.llm.configured,
+          reuse,
+          remoteAudio: remoteAudio && mode === "deep",
+          duration: picked.duration,
+        },
         (f) => setProgress(f),
         abort.current.signal,
       );
@@ -187,7 +194,10 @@ export function UploadStage() {
       </div>
 
       {error && (
-        <p role="alert" className="rounded-md border border-[rgba(208,59,59,0.45)] bg-[rgba(208,59,59,0.08)] px-3 py-2 text-[13px] text-[#ffb0b0]">
+        <p
+          role="alert"
+          className="rounded-md border border-[rgba(208,59,59,0.45)] bg-[rgba(208,59,59,0.08)] px-3 py-2 text-[13px] text-[#ffb0b0]"
+        >
           {error}
         </p>
       )}
@@ -226,12 +236,18 @@ export function UploadStage() {
           </p>
         </fieldset>
         <div className="space-y-3">
-          <Toggle
-            checked={!!retain}
-            onChange={setRetain}
-            label="Keep in library"
-            description={retain ? "Stored on this machine until you delete it." : `Deleted automatically after ${Math.round((sys?.storage.ephemeral_ttl_minutes ?? 120) / 60)} h.`}
-          />
+          {!BROWSER_STORAGE && (
+            <Toggle
+              checked={!!retain}
+              onChange={setRetain}
+              label="Keep in library"
+              description={
+                retain
+                  ? "Stored on this machine until you delete it."
+                  : `Deleted automatically after ${Math.round((sys?.storage.ephemeral_ttl_minutes ?? 120) / 60)} h.`
+              }
+            />
+          )}
           <Toggle
             checked={useLlm && !!sys?.llm.configured}
             onChange={setUseLlm}
@@ -242,7 +258,12 @@ export function UploadStage() {
                 : "Unavailable: no AI provider configured on the server. SONORA's own explanation is used."
             }
           />
-          <Toggle checked={reuse} onChange={setReuse} label="Reuse a previous identical analysis" description="Matches by file fingerprint (SHA-256)." />
+          <Toggle
+            checked={reuse}
+            onChange={setReuse}
+            label="Reuse a previous identical analysis"
+            description="Matches by file fingerprint (SHA-256)."
+          />
           {sys?.remote_audio_llm.configured && (
             <Toggle
               checked={remoteAudio && mode === "deep"}
@@ -264,7 +285,11 @@ export function UploadStage() {
           </Button>
         )}
         <p className="text-[12px] text-ink-3">
-          {remoteAudio && mode === "deep" ? "A 30 s excerpt will be sent to your remote audio model; everything else stays local." : "Audio is analysed locally and never leaves this machine."}
+          {BROWSER_STORAGE
+            ? `Your track is analysed on the SONORA server and deleted from it about ${sys?.storage.audio_retention_minutes ?? 15} minutes later. Your library is saved only in this browser.`
+            : remoteAudio && mode === "deep"
+              ? "A 30 s excerpt will be sent to your remote audio model; everything else stays local."
+              : "Audio is analysed locally and never leaves this machine."}
         </p>
       </div>
     </div>

@@ -38,7 +38,8 @@ CREATE TABLE IF NOT EXISTS analyses (
     probe_json TEXT,
     summary_json TEXT,
     error TEXT,
-    job_id TEXT
+    job_id TEXT,
+    owner TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_analyses_sha ON analyses(sha256, mode, engine_version);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -58,6 +59,9 @@ class Store:
         self._db = sqlite3.connect(settings.db_path, check_same_thread=False)
         self._db.row_factory = sqlite3.Row
         self._db.executescript(SCHEMA)
+        cols = {r["name"] for r in self._db.execute("PRAGMA table_info(analyses)").fetchall()}
+        if "owner" not in cols:  # databases created before public mode existed
+            self._db.execute("ALTER TABLE analyses ADD COLUMN owner TEXT")
         self._db.commit()
 
     # ---------- paths ----------
@@ -96,17 +100,24 @@ class Store:
             row = self._db.execute("SELECT * FROM analyses WHERE id=?", (analysis_id,)).fetchone()
         return self._row(row) if row else None
 
-    def list(self, include_ephemeral: bool = False, limit: int = 200) -> list[dict]:
-        q = "SELECT * FROM analyses" + ("" if include_ephemeral else " WHERE retained=1") + " ORDER BY created_at DESC LIMIT ?"
+    def list(self, include_ephemeral: bool = False, limit: int = 200, owner: str | None = None) -> list[dict]:
+        where, args = [], []
+        if not include_ephemeral:
+            where.append("retained=1")
+        if owner is not None:
+            where.append("owner=?")
+            args.append(owner)
+        q = "SELECT * FROM analyses" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY created_at DESC LIMIT ?"
         with self._lock:
-            rows = self._db.execute(q, (limit,)).fetchall()
+            rows = self._db.execute(q, (*args, limit)).fetchall()
         return [self._row(r) for r in rows]
 
-    def find_cached(self, sha256: str, mode: str, engine_version: str) -> dict | None:
+    def find_cached(self, sha256: str, mode: str, engine_version: str, owner: str | None = None) -> dict | None:
+        owner_sql = " AND owner=?" if owner is not None else ""
         with self._lock:
             row = self._db.execute(
-                "SELECT * FROM analyses WHERE sha256=? AND mode=? AND engine_version=? AND status='complete' "
-                "ORDER BY created_at DESC LIMIT 1", (sha256, mode, engine_version)).fetchone()
+                "SELECT * FROM analyses WHERE sha256=? AND mode=? AND engine_version=? AND status='complete'" + owner_sql +
+                " ORDER BY created_at DESC LIMIT 1", (sha256, mode, engine_version, *([owner] if owner is not None else []))).fetchone()
         if row is None:
             return None
         rec = self._row(row)
@@ -153,6 +164,7 @@ class Store:
             if datetime.fromisoformat(r["created_at"]) < cutoff:
                 self.delete(r["id"])
                 removed += 1
+        audio_removed = self._drop_finished_audio() if self.settings.public_mode else 0
         with self._lock:
             known = {r["id"] for r in self._db.execute("SELECT id FROM analyses").fetchall()}
         orphans = 0
@@ -169,7 +181,28 @@ class Store:
                 else:
                     f.unlink(missing_ok=True)
                 tmp_removed += 1
-        return {"ephemeral_removed": removed, "orphans_removed": orphans, "temp_removed": tmp_removed}
+        return {"ephemeral_removed": removed, "orphans_removed": orphans, "temp_removed": tmp_removed, "audio_removed": audio_removed}
+
+    def _drop_finished_audio(self) -> int:
+        """Public mode: the visitor's browser keeps the audio, so the server deletes its copy soon after
+        the analysis finishes. The result stays until the ephemeral TTL for Ask SONORA, exports etc."""
+        cutoff = datetime.now(timezone.utc) - timedelta(minutes=self.settings.audio_retention_minutes)
+        with self._lock:
+            rows = self._db.execute("SELECT id, updated_at, audio_file, playback_file FROM analyses "
+                                    "WHERE status IN ('complete','failed','cancelled') AND audio_file IS NOT NULL").fetchall()
+        removed = 0
+        for r in rows:
+            if datetime.fromisoformat(r["updated_at"]) >= cutoff:
+                continue
+            folder = self.dir_for(r["id"])
+            for name in {r["audio_file"], r["playback_file"]}:
+                if name:
+                    (folder / name).unlink(missing_ok=True)
+            with self._lock:
+                self._db.execute("UPDATE analyses SET audio_file=NULL, playback_file=NULL WHERE id=?", (r["id"],))
+                self._db.commit()
+            removed += 1
+        return removed
 
     def usage(self) -> dict:
         total = 0

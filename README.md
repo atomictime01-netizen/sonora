@@ -83,6 +83,7 @@ All settings are listed in [`backend/.env.example`](backend/.env.example).
 | **New analysis** | Drag-and-drop or browse; format, size and duration are validated before upload. Choose Quick (~15–30 s per track on a 4-core laptop) or Deep (~1–3 min). Toggle keeping it in the library, AI-written prose, and cache reuse. |
 | **Analysis → Overview** | Key readouts, the six tuner scales (needle halo = ± uncertainty, dashed needle = low confidence, cyan tick = value at the playhead), ranked moods with drill-down evidence and timestamps, discovered descriptors, and the explanation (observations vs interpretation). |
 | **Analysis → Timeline** | Emotional development curves with sections and transitions; click to jump and inspect a moment; loudness curve; section table with label evidence; narrative. |
+| **Analysis → Halo visualiser** | A circular, NCS-style spectrum ring driven by the live audio *and* the analysis: colour follows valence, reach follows energy, glow follows emotional intensity, the pulse combines the kick drum with the beat grid (scaled by danceability), tonal tension makes the ring wobble, and detected events fire shockwaves. The outer orbit shows the whole track's intensity journey with the playhead. Click to play/pause, double-click for full screen; a Classic style turns the emotion mapping off for comparison. |
 | **Analysis → Visualisation lab** | Spectrogram (STFT log/linear, mel, CQT; colour maps; frequency ranges; zoom/pan; hover readout; follow playhead; PNG), chromagram, live spectrum, oscilloscope, 3D landscape. |
 | **Analysis → Fingerprint** | Spectral balance, pitch-class profile, groove grid, sonic-character radar, instrumentation and style estimates, the full feature table and raw model outputs. |
 | **Ask SONORA** | Side panel with suggested questions, AI/local engine switch and the CLAP descriptor probe. |
@@ -95,6 +96,30 @@ Keyboard: **Space** play/pause · **← / →** seek 5 s (Shift: 1 s) · **L** t
 Command line: `python scripts/analyse_file.py track.mp3 --mode deep` analyses a file without the server.
 
 ---
+
+## Hosting it on the web
+
+The public site is split in two:
+
+- **Website — Vercel.** The Next.js app in `frontend/` (root directory `frontend`). It is built with
+  `NEXT_PUBLIC_SONORA_STORAGE=browser` and `NEXT_PUBLIC_SONORA_API_URL=<engine URL>`.
+- **Analysis engine — a Hugging Face Docker Space** built from `deploy/huggingface/Dockerfile`
+  (free CPU tier: 2 vCPU, 16 GB RAM). The image installs the CPU PyTorch wheel and downloads
+  every model at build time. It runs with `SONORA_PUBLIC=true`.
+
+In this mode each visitor's library (audio, results, spectrograms, CLAP data) lives in their own
+browser (IndexedDB). The server is a shared, temporary engine:
+
+- every browser sends a random key (`X-Sonora-Client`), and visitors can only see or open their
+  own analyses — there is no shared library;
+- audio is deleted from the server about 15 minutes after its analysis, results after 6 hours;
+- when a feature needs the server's copy and it has expired (Ask SONORA, exports, comparison,
+  the CLAP probe, re-analysis), the browser restores it with `POST /api/analyses/{id}/restore`;
+- per-IP upload limits, at most two analyses in progress per visitor, 10-minute / 100 MB tracks.
+
+To update the engine, upload `deploy/huggingface/{Dockerfile,README.md}` to the Space root and
+`backend/` (without `.venv`, `data`, `model_store` and test audio) to `backend/` in the Space;
+it rebuilds automatically. Pushing to `main` on GitHub redeploys the website.
 
 ## How it works (short version)
 

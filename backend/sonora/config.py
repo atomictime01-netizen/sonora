@@ -97,6 +97,15 @@ class Settings:
     uploads_per_hour: int
     asks_per_hour: int
     cors_origins: list[str] = field(default_factory=list)
+    cors_origin_regex: str | None = None
+    # Public hosting (e.g. a Hugging Face Space serving many visitors). Each browser sends a
+    # random client key; visitors only ever see their own analyses, nothing is kept in a
+    # shared library, audio is deleted shortly after analysis and results expire. The
+    # visitor's permanent library lives in their own browser (IndexedDB).
+    public_mode: bool = False
+    trust_proxy: bool = False
+    audio_retention_minutes: int = 15
+    max_active_per_client: int = 2
 
     @property
     def analyses_dir(self) -> Path:
@@ -183,6 +192,11 @@ def load_settings() -> Settings:
         uploads_per_hour=_int("SONORA_UPLOADS_PER_HOUR", 60),
         asks_per_hour=_int("SONORA_ASKS_PER_HOUR", 120),
         cors_origins=[o.strip() for o in cors.split(",") if o.strip()],
+        cors_origin_regex=os.environ.get("SONORA_CORS_ORIGIN_REGEX") or None,
+        public_mode=_bool("SONORA_PUBLIC", False),
+        trust_proxy=_bool("SONORA_TRUST_PROXY", False),
+        audio_retention_minutes=_int("SONORA_AUDIO_RETENTION_MINUTES", 15),
+        max_active_per_client=_int("SONORA_MAX_ACTIVE_PER_CLIENT", 2),
     )
 
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Check, Pause, Play } from "lucide-react";
-import { api, audioUrl, type CompareResult, type CompareTrack } from "@/lib/api";
+import { api, audioSrc, type CompareResult, type CompareTrack } from "@/lib/api";
 import type { AnalysisRecord, DimensionKey } from "@/lib/types";
 import { DIMENSIONS, DIM_LABEL, TRACK_COLORS } from "@/lib/palette";
 import { fixed, hz, mmss } from "@/lib/format";
@@ -33,7 +33,14 @@ function Radar({ tracks }: { tracks: CompareTrack[] }) {
         return (
           <g key={d} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
             <line x1={cx0} y1={cy0} x2={x} y2={y} stroke="rgba(236,235,243,0.08)" />
-            <text x={lx} y={ly + 3} fontSize={10} textAnchor="middle" fill={hover === i ? "#ecebf3" : "#8d8ba0"} fontFamily="var(--font-geist-sans)">
+            <text
+              x={lx}
+              y={ly + 3}
+              fontSize={10}
+              textAnchor="middle"
+              fill={hover === i ? "#ecebf3" : "#8d8ba0"}
+              fontFamily="var(--font-geist-sans)"
+            >
               {DIM_LABEL[d].replace("Emotional ", "")}
             </text>
           </g>
@@ -87,9 +94,17 @@ function TimelineOverlay({ tracks }: { tracks: CompareTrack[] }) {
         label="Dimension"
         value={dim}
         onChange={setDim}
-        options={(["energy", "valence", "emotional_intensity", "danceability"] as const).map((d) => ({ id: d, label: DIM_LABEL[d].replace("Emotional ", "") }))}
+        options={(["energy", "valence", "emotional_intensity", "danceability"] as const).map((d) => ({
+          id: d,
+          label: DIM_LABEL[d].replace("Emotional ", ""),
+        }))}
       />
-      <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 w-full" role="img" aria-label={`${DIM_LABEL[dim as DimensionKey]} over normalised track time`}>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="mt-3 w-full"
+        role="img"
+        aria-label={`${DIM_LABEL[dim as DimensionKey]} over normalised track time`}
+      >
         {[0, 50, 100].map((v) => (
           <g key={v}>
             <line x1={34} x2={W - 12} y1={y(v)} y2={y(v)} stroke="rgba(236,235,243,0.07)" />
@@ -99,14 +114,31 @@ function TimelineOverlay({ tracks }: { tracks: CompareTrack[] }) {
           </g>
         ))}
         {["0%", "25%", "50%", "75%", "100%"].map((l, i) => (
-          <text key={l} x={34 + (i / 4) * (W - 46)} y={H - 6} fontSize={10} textAnchor="middle" fill="#8d8ba0" fontFamily="var(--font-geist-mono)">
+          <text
+            key={l}
+            x={34 + (i / 4) * (W - 46)}
+            y={H - 6}
+            fontSize={10}
+            textAnchor="middle"
+            fill="#8d8ba0"
+            fontFamily="var(--font-geist-mono)"
+          >
             {l}
           </text>
         ))}
         {tracks.map((t, ti) => {
           const c = t.timeline[dim] ?? [];
           if (c.length < 2) return null;
-          return <path key={t.id} d={c.map((v, i) => `${i ? "L" : "M"}${x(i, c.length)},${y(v)}`).join("")} fill="none" stroke={TRACK_COLORS[ti]} strokeWidth={2} strokeLinejoin="round" />;
+          return (
+            <path
+              key={t.id}
+              d={c.map((v, i) => `${i ? "L" : "M"}${x(i, c.length)},${y(v)}`).join("")}
+              fill="none"
+              stroke={TRACK_COLORS[ti]}
+              strokeWidth={2}
+              strokeLinejoin="round"
+            />
+          );
         })}
       </svg>
       <p className="text-[11px] text-ink-3">Time is normalised to each track&apos;s length so arcs can be compared directly.</p>
@@ -131,7 +163,21 @@ function Legend({ tracks }: { tracks: CompareTrack[] }) {
               aria-label={active && player.playing ? `Pause ${t.title}` : `Play ${t.title}`}
               onClick={() => {
                 if (active) player.toggle();
-                else player.load({ id: t.id, title: t.title, artist: t.artist, src: audioUrl(t.id), duration: t.duration }, true);
+                else
+                  void audioSrc(t.id).then(
+                    (src) =>
+                      src &&
+                      usePlayer.getState().load(
+                        {
+                          id: t.id,
+                          title: t.title,
+                          artist: t.artist,
+                          src,
+                          duration: t.duration,
+                        },
+                        true,
+                      ),
+                  );
               }}
               className="flex h-7 w-7 items-center justify-center rounded-full border border-line-2 text-ink-2 hover:border-cyan hover:text-cyan"
             >
@@ -147,7 +193,11 @@ function Legend({ tracks }: { tracks: CompareTrack[] }) {
 export default function ComparePage() {
   const [all, setAll] = useState<AnalysisRecord[] | null>(null);
   const [ids, setIds] = useState<string[]>([]);
-  const [fetched, setFetched] = useState<{ key: string; res: CompareResult | null; error: string | null } | null>(null);
+  const [fetched, setFetched] = useState<{
+    key: string;
+    res: CompareResult | null;
+    error: string | null;
+  } | null>(null);
   const [llm, setLlm] = useState(false);
   const [writing, setWriting] = useState(false);
   const key = ids.join(",");
@@ -159,10 +209,19 @@ export default function ComparePage() {
         const complete = r.analyses.filter((a) => a.status === "complete");
         setAll(complete);
         const pre = new URLSearchParams(window.location.search).get("ids");
-        if (pre) setIds(pre.split(",").filter((id) => complete.some((a) => a.id === id)).slice(0, MAX));
+        if (pre)
+          setIds(
+            pre
+              .split(",")
+              .filter((id) => complete.some((a) => a.id === id))
+              .slice(0, MAX),
+          );
       })
       .catch(() => setAll([]));
-    api.health().then((h) => setLlm(h.models.llm)).catch(() => undefined);
+    api
+      .health()
+      .then((h) => setLlm(h.models.llm))
+      .catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -207,7 +266,14 @@ export default function ComparePage() {
         {all === null ? (
           <Spinner />
         ) : all.length < 2 ? (
-          <EmptyState title="Analyse at least two recordings first" action={<Link href="/" className="text-[13px] text-violet-2 hover:text-ink">Analyse a recording →</Link>} />
+          <EmptyState
+            title="Analyse at least two recordings first"
+            action={
+              <Link href="/" className="text-[13px] text-violet-2 hover:text-ink">
+                Analyse a recording →
+              </Link>
+            }
+          />
         ) : (
           <div className="flex flex-wrap gap-2" role="group" aria-label="Recordings to compare">
             {all.map((a) => {
@@ -225,7 +291,10 @@ export default function ComparePage() {
                   )}
                 >
                   {on ? (
-                    <span className="num flex h-4 w-4 items-center justify-center rounded-sm text-[10px] font-semibold text-white" style={{ background: TRACK_COLORS[idx] }}>
+                    <span
+                      className="num flex h-4 w-4 items-center justify-center rounded-sm text-[10px] font-semibold text-white"
+                      style={{ background: TRACK_COLORS[idx] }}
+                    >
                       {String.fromCharCode(65 + idx)}
                     </span>
                   ) : (
@@ -335,7 +404,9 @@ export default function ComparePage() {
                   })}
                 </tbody>
               </table>
-              <p className="px-4 pb-3 pt-1 text-[11px] text-ink-3">Small letters give each score&apos;s confidence (high / medium / low).</p>
+              <p className="px-4 pb-3 pt-1 text-[11px] text-ink-3">
+                Small letters give each score&apos;s confidence (high / medium / low).
+              </p>
             </div>
           </Panel>
 
@@ -349,7 +420,13 @@ export default function ComparePage() {
                       <div key={i} className="mb-0.5 flex items-center gap-2" title={`${res.tracks[i].letter}: ${Math.round(v)}`}>
                         <span className="num w-3 text-[10px] text-ink-3">{res.tracks[i].letter}</span>
                         <span className="relative h-2 flex-1">
-                          <span className="absolute inset-y-0 left-0 rounded-r-[4px]" style={{ width: `${v}%`, background: TRACK_COLORS[i] }} />
+                          <span
+                            className="absolute inset-y-0 left-0 rounded-r-[4px]"
+                            style={{
+                              width: `${v}%`,
+                              background: TRACK_COLORS[i],
+                            }}
+                          />
                         </span>
                         <span className="num w-7 text-right text-[11px] text-ink">{Math.round(v)}</span>
                       </div>
@@ -416,7 +493,8 @@ export default function ComparePage() {
                   {p.dj_mix && (
                     <span className="text-ink-3">
                       {" "}
-                      · {p.dj_mix.harmonic_match ? "harmonically compatible" : "keys clash"} · {p.dj_mix.tempo_compatible ? "tempo-compatible" : "tempo apart"}
+                      · {p.dj_mix.harmonic_match ? "harmonically compatible" : "keys clash"} ·{" "}
+                      {p.dj_mix.tempo_compatible ? "tempo-compatible" : "tempo apart"}
                     </span>
                   )}
                 </span>
