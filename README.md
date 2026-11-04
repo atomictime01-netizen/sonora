@@ -103,9 +103,13 @@ The public site is split in two:
 
 - **Website — Vercel.** The Next.js app in `frontend/` (root directory `frontend`). It is built with
   `NEXT_PUBLIC_SONORA_STORAGE=browser` and `NEXT_PUBLIC_SONORA_API_URL=<engine URL>`.
-- **Analysis engine — a Hugging Face Docker Space** built from `deploy/huggingface/Dockerfile`
-  (free CPU tier: 2 vCPU, 16 GB RAM). The image installs the CPU PyTorch wheel and downloads
-  every model at build time. It runs with `SONORA_PUBLIC=true`.
+- **Analysis engine — this PC, through Tailscale Funnel.** Start it with
+  `powershell -ExecutionPolicy Bypass -File deploy\local-engine\start-engine.ps1`. It runs a
+  separate public instance on port 8001 (`SONORA_PUBLIC=true`, data in `backend/data-public`) and
+  publishes it at the machine's fixed Funnel address (`https://<pc>.<tailnet>.ts.net`). Your own
+  library on port 8000 is untouched. The website only works while the PC is on and the script runs.
+  `deploy/huggingface/` holds a ready Dockerfile for a Hugging Face Docker Space instead (needs a
+  Hugging Face PRO plan).
 
 In this mode each visitor's library (audio, results, spectrograms, CLAP data) lives in their own
 browser (IndexedDB). The server is a shared, temporary engine:
@@ -117,9 +121,8 @@ browser (IndexedDB). The server is a shared, temporary engine:
   the CLAP probe, re-analysis), the browser restores it with `POST /api/analyses/{id}/restore`;
 - per-IP upload limits, at most two analyses in progress per visitor, 10-minute / 100 MB tracks.
 
-To update the engine, upload `deploy/huggingface/{Dockerfile,README.md}` to the Space root and
-`backend/` (without `.venv`, `data`, `model_store` and test audio) to `backend/` in the Space;
-it rebuilds automatically. Pushing to `main` on GitHub redeploys the website.
+Pushing to `main` on GitHub redeploys the website. Engine changes take effect when you restart
+the start script.
 
 ## How it works (short version)
 
