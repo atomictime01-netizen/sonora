@@ -8,6 +8,8 @@ import { usePlayer } from "@/lib/player";
 import { Waveform } from "@/components/viz/Waveform";
 import { EmotionHalo } from "@/components/viz/EmotionHalo";
 import { Button, EmptyState, Spinner, Tabs } from "@/components/ui";
+import { ResonanceRun } from "@/components/game/ResonanceRun";
+import { TilesGame } from "@/components/game/TilesGame";
 import { AskPanel } from "./AskPanel";
 import { FingerprintView } from "./FingerprintView";
 import { JobProgress } from "./JobProgress";
@@ -16,7 +18,7 @@ import { Overview } from "./Overview";
 import { TimelineView } from "./TimelineView";
 import { TrackHeader } from "./TrackHeader";
 
-type Tab = "overview" | "timeline" | "halo" | "lab" | "fingerprint";
+type Tab = "overview" | "timeline" | "halo" | "lab" | "fingerprint" | "run" | "tiles";
 
 export function AnalysisScreen({ id }: { id: string }) {
   const [record, setRecord] = useState<AnalysisRecord | null>(null);
@@ -225,6 +227,8 @@ export function AnalysisScreen({ id }: { id: string }) {
                 { id: "halo", label: "Halo visualiser" },
                 { id: "lab", label: "Visualisation lab" },
                 { id: "fingerprint", label: "Fingerprint" },
+                { id: "run", label: "Play: Resonance Run" },
+                { id: "tiles", label: "Play: Piano Tiles" },
               ]}
             />
             <div className="mt-5">
@@ -233,6 +237,8 @@ export function AnalysisScreen({ id }: { id: string }) {
               {tab === "halo" && <EmotionHalo result={result} />}
               {tab === "lab" && <LabView result={result} />}
               {tab === "fingerprint" && <FingerprintView result={result} />}
+              {tab === "run" && <ResonanceRun result={result} />}
+              {tab === "tiles" && <TilesGame result={result} />}
             </div>
             <footer className="mt-8 border-t border-line pt-4 text-[11px] leading-relaxed text-ink-3">
               {result.disclosures.map((d) => (
