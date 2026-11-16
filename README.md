@@ -2,6 +2,11 @@
 
 **Understand the science behind the sound.**
 
+<img width="1573" height="813" alt="Screenshot 2026-11-05 230152" src="https://github.com/user-attachments/assets/0f51599d-ef41-452b-9fa8-378a035ad5f7" />
+<img width="1572" height="827" alt="Screenshot 2026-11-05 230019" src="https://github.com/user-attachments/assets/c34ff133-6103-42d9-ac2d-c449e7d4477a" />
+<img width="1882" height="887" alt="Screenshot 2026-11-05 225827" src="https://github.com/user-attachments/assets/8f869286-de11-44c1-bb40-9ff7e56136f7" />
+
+
 SONORA is a local music-intelligence lab. Upload a recording and it measures it, runs
 pretrained music models over it, and explains why it sounds the way it does — while you
 listen to it.
