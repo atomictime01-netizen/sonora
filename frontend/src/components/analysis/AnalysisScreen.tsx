@@ -10,6 +10,7 @@ import { EmotionHalo } from "@/components/viz/EmotionHalo";
 import { Button, EmptyState, Spinner, Tabs } from "@/components/ui";
 import { ResonanceRun } from "@/components/game/ResonanceRun";
 import { TilesGame } from "@/components/game/TilesGame";
+import { GeometryDashTab } from "@/components/gd/GeometryDashTab";
 import { AskPanel } from "./AskPanel";
 import { FingerprintView } from "./FingerprintView";
 import { JobProgress } from "./JobProgress";
@@ -18,7 +19,7 @@ import { Overview } from "./Overview";
 import { TimelineView } from "./TimelineView";
 import { TrackHeader } from "./TrackHeader";
 
-type Tab = "overview" | "timeline" | "halo" | "lab" | "fingerprint" | "run" | "tiles";
+type Tab = "overview" | "timeline" | "halo" | "lab" | "fingerprint" | "run" | "tiles" | "gd";
 
 export function AnalysisScreen({ id }: { id: string }) {
   const [record, setRecord] = useState<AnalysisRecord | null>(null);
@@ -229,6 +230,7 @@ export function AnalysisScreen({ id }: { id: string }) {
                 { id: "fingerprint", label: "Fingerprint" },
                 { id: "run", label: "Play: Resonance Run" },
                 { id: "tiles", label: "Play: Piano Tiles" },
+                { id: "gd", label: "Geometry Dash level" },
               ]}
             />
             <div className="mt-5">
@@ -239,6 +241,7 @@ export function AnalysisScreen({ id }: { id: string }) {
               {tab === "fingerprint" && <FingerprintView result={result} />}
               {tab === "run" && <ResonanceRun result={result} />}
               {tab === "tiles" && <TilesGame result={result} />}
+              {tab === "gd" && <GeometryDashTab id={id} />}
             </div>
             <footer className="mt-8 border-t border-line pt-4 text-[11px] leading-relaxed text-ink-3">
               {result.disclosures.map((d) => (

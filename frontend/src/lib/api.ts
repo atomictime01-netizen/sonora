@@ -597,3 +597,141 @@ export async function* askStream(
     }
   }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Geometry Dash levels (made by the separate gd-maker project on the machine that runs the server)
+// ---------------------------------------------------------------------------------------------
+
+export interface GdCapabilities {
+  available: boolean;
+  reason: string;
+  difficulties: string[];
+  modes: string[];
+  decorations: { id: "bare" | "copied" | "ai"; available: boolean; note?: string }[];
+  max_count: number;
+  styles: { id: string; about: string }[];
+  lengths: number[];
+  presses: string[];
+  other_modes: string[];
+  amounts: string[];
+  designer: "language model" | "rules";
+}
+
+export interface GdOptions {
+  difficulty: string;
+  modes: string[];
+  decoration: "bare" | "copied" | "ai";
+  count: number;
+  seed: number;
+  song_id: number;
+  name: string;
+  length_s: number;
+  presses: string;
+  other_modes: string;
+  style: string;
+  amount: string;
+  pulses: boolean;
+}
+
+export interface GdScene {
+  energy: "low" | "mid" | "high";
+  background: string;
+  ground: string;
+  fill: string;
+  outline: string;
+  glow: string;
+  accent: string;
+  danger: string;
+  motifs: string[];
+}
+
+export interface GdDecoration {
+  design: { source: "model" | "rules"; title: string; concept: string; kit: string; scenes: GdScene[] } | null;
+  look: string | null;
+  brief_refused: string | null;
+  added: number | null;
+  kept: boolean;
+}
+
+/** A real level a copied piece comes from. The dataset has no creator names, only the creator's player ID. */
+export interface GdSourceLevel {
+  level_id: number;
+  name: string | null;
+  player_id: string | null;
+  stars: number | null;
+  pieces: number;
+  seconds: number;
+  modes: string[];
+}
+
+export interface GdPiece {
+  t: number;
+  seconds: number;
+  mode: string;
+  level_id: number;
+  stars: number | null;
+  name: string | null;
+}
+
+/** Copied decoration: what of the source levels went into the file, and how that file was checked. */
+export interface GdCopied {
+  pieces: number | null;
+  objects: number | null;
+  decoration: number | null;
+  colours: number | null;
+  plain_pieces: number;
+  check: "replay" | "search" | "failed";
+}
+
+export interface GdLevel {
+  index: number;
+  seed: number;
+  file: string | null;
+  files: string[];
+  exit_code: number;
+  report: {
+    playable?: boolean;
+    synced?: boolean;
+    sync?: { targets: number; hit: number } | null;
+    seconds?: number;
+    modes?: string[];
+    unchecked_object_classes?: number;
+    duration_s?: number | null;
+    install?: string | null;
+    look?: string | null;
+    copied?: GdCopied;
+    credits?: { levels: GdSourceLevel[]; pieces: GdPiece[] };
+    decoration?: GdDecoration;
+  };
+}
+
+export interface GdJob {
+  id: string;
+  analysis_id: string;
+  status: "queued" | "running" | "done" | "failed" | "cancelled";
+  message: string;
+  progress: number;
+  options: GdOptions;
+  levels: GdLevel[];
+  log: string[];
+  error: string | null;
+  design_note: string | null;
+  created?: number;
+}
+
+export const gd = {
+  capabilities: () => call("/api/gd/capabilities").then((r) => json<GdCapabilities>(r)),
+  start: (id: string, options: GdOptions) => {
+    const run = () => call(`/api/analyses/${id}/gd-levels`, jsonBody(options)).then((r) => json<GdJob>(r));
+    return BROWSER_STORAGE ? withServerCopy(id, run, { audio: true }) : run();
+  },
+  job: (jobId: string) => call(`/api/gd-levels/${jobId}`).then((r) => json<GdJob>(r)),
+  /** Levels made for this analysis so far, newest first. Empty when the server does not know the analysis. */
+  list: (id: string) =>
+    call(`/api/analyses/${id}/gd-levels`)
+      .then((r) => json<GdJob[]>(r))
+      .catch(() => [] as GdJob[]),
+  zipUrl: (jobId: string) => url(`/api/gd-levels/${jobId}/levels.zip`),
+  cancel: (jobId: string) => call(`/api/gd-levels/${jobId}/cancel`, { method: "POST" }).then((r) => json<unknown>(r)),
+  fileUrl: (jobId: string, index: number, name: string) => url(`/api/gd-levels/${jobId}/files/${index}/${name}`),
+};

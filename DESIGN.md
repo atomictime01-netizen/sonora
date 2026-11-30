@@ -52,6 +52,13 @@ heading). No eyebrow labels above headings; headings carry their own weight.
 - **Shell:** fixed 232 px rail (wordmark, four nav items with cyan active icon, recent analyses
   with a status bar per row, model status dots) + fixed 76 px transport bar. Under `md` the rail
   becomes a drawer behind a menu button; the transport drops the skip/replay buttons.
+- **Build notes (`/notes`):** background reading, so it is not a nav item: one 11 px link at the
+  foot of the rail and one line inside the feature it describes. A note is data
+  (`src/lib/notes/*.ts`: chapters of paragraphs, quotes, figures, result lines, tables) rendered by
+  `components/notes/NoteArticle.tsx` in the Methods layout (sticky "on this page" list, 68-character
+  reading column at 14 px, figures up to 860 px). Outcomes use the status chips with their label
+  (Failed / Passed / Partly / Open). Strips of a whole level scroll sideways inside their own
+  wrapper on a phone; the page never does.
 - **Panel:** `--panel` with a hairline border, 8 px radius, header row (title + actions, wraps).
   Panels are content regions, never a grid of identical cards.
 - **Tabs:** text tabs with a 2 px cyan underline; scroll horizontally on small screens.

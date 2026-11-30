@@ -91,10 +91,12 @@ All settings are listed in [`backend/.env.example`](backend/.env.example).
 | **Analysis → Halo visualiser** | A circular, NCS-style spectrum ring driven by the live audio *and* the analysis: colour follows valence, reach follows energy, glow follows emotional intensity, the pulse combines the kick drum with the beat grid (scaled by danceability), tonal tension makes the ring wobble, and detected events fire shockwaves. The outer orbit shows the whole track's intensity journey with the playhead. Click to play/pause, double-click for full screen; a Classic style turns the emotion mapping off for comparison, and **NCS sphere** shows a 3D ball of ~18k glowing dots that ripples with the bass, mids and highs (NCS green or emotion colour). |
 | **Analysis → Visualisation lab** | Spectrogram (STFT log/linear, mel, CQT; colour maps; frequency ranges; zoom/pan; hover readout; follow playhead; PNG), chromagram, live spectrum, oscilloscope, 3D landscape. |
 | **Analysis → Fingerprint** | Spectral balance, pitch-class profile, groove grid, sonic-character radar, instrumentation and style estimates, the full feature table and raw model outputs. |
+| **Analysis → Geometry Dash level** | Makes a level file for the game from the analysed track: difficulty, game modes, how busy, variations, and decoration (copied from the source levels, bare, or designed). Needs the separate `gd-maker` project with its section library and physics simulator next to this repository; where that is missing the tab says so. Copied decoration is other creators' work: it is only offered on your own machine, every result lists its source levels, and the files are not for upload. |
 | **Ask SONORA** | Side panel with suggested questions, AI/local engine switch and the CLAP descriptor probe. |
 | **Compare** | Pick two or three analyses. |
 | **Library** | Search, keep/temporary toggle, delete one or all, history default, storage location and usage. |
 | **Methods & models** | The live scoring recipe, model cards and licences, privacy statement. |
+| **Build notes** | A quiet link at the foot of the rail (`/notes`): illustrated write-ups of how parts of SONORA were made. The first is the Geometry Dash level tab; its long version is [docs/GD_LEVEL_GENERATOR_TIMELINE.md](docs/GD_LEVEL_GENERATOR_TIMELINE.md). |
 
 Keyboard: **Space** play/pause · **← / →** seek 5 s (Shift: 1 s) · **L** toggle loop · **Home** start.
 
@@ -144,7 +146,8 @@ the start script.
 6. **Interpretation** — a deterministic explanation composer; optionally an AI model (Pollinations or Claude), from derived data only.
 
 Details: [docs/METHODOLOGY.md](docs/METHODOLOGY.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ·
-[docs/MODELS.md](docs/MODELS.md) · [docs/EVALUATION.md](docs/EVALUATION.md).
+[docs/MODELS.md](docs/MODELS.md) · [docs/EVALUATION.md](docs/EVALUATION.md). How the level generator was
+built, failed attempts included: [docs/GD_LEVEL_GENERATOR_TIMELINE.md](docs/GD_LEVEL_GENERATOR_TIMELINE.md).
 
 ---
 

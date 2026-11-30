@@ -169,6 +169,10 @@ function RailInner({ pathname, onNavigate }: { pathname: string; onNavigate?: ()
             {status && !status.warm && <p className="text-[11px] text-ink-3">Warming up models…</p>}
           </>
         )}
+        {/* Deliberately quiet: the notes are background reading, not a destination of the app. */}
+        <Link href="/notes" onClick={onNavigate} className="block pt-1.5 text-[11px] text-ink-3 hover:text-ink-2">
+          Build notes
+        </Link>
       </div>
     </nav>
   );

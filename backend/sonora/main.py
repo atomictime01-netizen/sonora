@@ -38,6 +38,7 @@ from .analysis.pipeline import MODE_DESCRIPTIONS
 from .audio.io import ALLOWED_EXTENSIONS, AudioError, check_extension_and_magic, make_playback_copy, probe
 from .config import settings
 from .export import CSV_KINDS, to_csv, to_html_report
+from . import gdlevels
 from .jobs import JobManager, result_path
 from .llm import local_ask
 from .models.clap import ClapEngine, load_embeddings
@@ -820,6 +821,10 @@ def cancel_job(request: Request, job_id: str):
     if not state.jobs.cancel(job_id):
         raise HTTPException(409, "Job is not running")
     return {"cancelled": job_id}
+
+
+# Geometry Dash levels: endpoints that start the separate gd-maker project for an analysis (see gdlevels.py).
+gdlevels.install(app, state, _record)
 
 
 @app.exception_handler(Exception)
