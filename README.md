@@ -180,7 +180,8 @@ when `tests/data/vignesh.wav` is present (download link in the test).
 
 ## Licences
 
-SONORA's own code: yours to choose. Third-party models keep their licences:
+SONORA's own code: all rights reserved, see [LICENSE](LICENSE). State of the project and how it is
+hosted: [HANDOVER.md](HANDOVER.md). Third-party models keep their licences:
 **Essentia models — CC BY-NC-SA 4.0 (non-commercial use only)**, LAION CLAP — Apache-2.0.
 The evaluation corpus is Creative Commons / public-domain music listed with attribution in
 `backend/test-audio/manifest.json`; several tracks are non-commercial and none are redistributed.
