@@ -10,7 +10,7 @@ The generator itself lives in a separate project called `gd-maker`. SONORA analy
 
 - **Numbers** are copied from gd-maker's own research log, roadmap, design documents and playtest notes. Where two of those disagree, this document says so.
 - **"Playable"** always means a specific test: the physics simulator found a way through the level *and* every required tap has a timing window a person can hit. It never means "a person has finished it" unless a playtest is named.
-- **Quotes** are the developer's own words from the playtest notes, unedited.
+- **The developer's verdicts** are reported in our words. Nothing they said is quoted.
 - **Bars** are pass marks that were written down *before* the experiment was run. A missed bar means the idea was dropped or changed, not that the bar was moved, with one exception that is called out.
 
 ## Contents
@@ -30,8 +30,8 @@ The generator itself lives in a separate project called `gd-maker`. SONORA analy
 ## 1. The short version
 
 1. **Research first (22 Nov).** We reused an open-source level codec and physics simulator instead of writing our own, and found a public dataset of 344,220 levels. The dataset we were first pointed to did not exist.
-2. **The simulator lies in a useful way.** The first hand-made test level passed the simulator and was "downright impossible" for a person: two of its taps had windows of 12 ms and 21 ms. From then on a level also had to pass human timing limits.
-3. **A rule-based generator worked on day two.** Obstacles on beats, a ship section at the drop. It was playable and in time, and the developer's verdict was "too simple".
+2. **The simulator lies in a useful way.** The first hand-made test level passed the simulator and could not be played by a person: two of its taps had windows of 12 ms and 21 ms. From then on a level also had to pass human timing limits.
+3. **A rule-based generator worked on day two.** Obstacles on beats, a ship section at the drop. It was playable and in time, and the developer found it too simple.
 4. **Learning music sync from real levels failed.** We paired 289 songs with their levels. Real levels follow their songs only weakly at object level: the measured lift was 0.007 against a bar of 0.10.
 5. **Four ways of building richer gameplay failed in one day (26 Nov):** a library of real level pieces, a small model that invented pieces, a purpose-filtered library, and "terrain" made of longer real runs. Each was playable. None looked like a real level.
 6. **A learned section generator failed its stop rule (29 Nov).** After two days of data building and two days stuck in a GPU queue, 11.5% of its sections were usable against a bar of 30%.
@@ -100,7 +100,7 @@ What we examined:
 - **The simulator's README says it handles dual mode. Its code skips it.** Dual portals are in 29% of rated levels, so those are out of reach.
 - **"Pass" only means "alive at the end".** In our probes one ship flew over the portal that should have turned it back into a cube, and one cube fell into the sky and still "passed". Every pass is now replayed and its route checked.
 - **The default search is too small.** At its default limit of 256 states, two passable layouts were reported as failing. We use 4,000, and a search that runs out of room or time is reported as *unknown*, never as *fail*.
-- **"No compiler on this PC" was wrong.** Microsoft's build tools were installed but not on the path. Built with them, the simulator's C++ core passed 182 of 202 tests and ran 9 to 43 times faster than the Python version.
+- **The PC did have a compiler.** We had assumed it did not. Microsoft's build tools were installed but not on the path. Built with them, the simulator's C++ core passed 182 of 202 tests and ran 9 to 43 times faster than the Python version.
 - **SONORA's beats are about 18 ms late** against the true onsets, and only 61% fall within 20 ms. A small extra step in gd-maker (finer onset detection, then snapping) brought that to 98%. SONORA itself was not changed.
 - **Three quarters of the objects in rated levels are decoration** (76.2% in the probe).
 
@@ -112,7 +112,7 @@ What we examined:
 
 *The second version of the test level, with the simulator's path drawn in. The first version looked much the same and could not be played.*
 
-**The first failed attempt.** The developer played the first version and called it "downright impossible". The simulator had found a path, but two of its taps had to land within 12 ms and 21 ms. The search works at a precision of 4.2 ms and happily uses frame-perfect tricks. The cause was ordinary level design: a run of four spikes straight after a jump pad.
+**The first failed attempt.** The developer played the first version and could not get through it. The simulator had found a path, but two of its taps had to land within 12 ms and 21 ms. The search works at a precision of 4.2 ms and happily uses frame-perfect tricks. The cause was ordinary level design: a run of four spikes straight after a jump pad.
 
 > **Decision (D-010):** a level counts as playable only if the simulator passes it *and* every required tap has a window of at least 100 ms, with limits on spike runs, speeds and mode changes.
 
@@ -141,11 +141,7 @@ Five songs came out playable and in time. One took 17 minutes to generate, nearl
 
 Getting the song into the game took its own decision: a level file carries only a song ID, never audio, so the developer copies the song into the game's folder under an unused custom ID (D-008).
 
-The developer's first verdict:
-
-> "During the climax it does transition to the rocket"
->
-> "The level is too simple and the spikes might have been random"
+The developer's first verdict: the level does switch to the ship at the song's climax, which is right, but it is too simple and the spikes could just as well be random.
 
 ### 25 November: making it musical
 
@@ -153,17 +149,15 @@ The developer's first verdict:
 
 **Is the audio offset right?** We built five copies of a level with the obstacles shifted by −60 to +60 ms and asked the developer to pick the one that felt on the beat, without saying which was which.
 
-> "they all feel the same... the song has a constant beat so the bouncers seem to be at the same area at a regular pace."
+The developer could not tell them apart: with a constant beat, the pads seemed to come at the same regular pace in every copy. A second round on a real song gave a hesitant pick of the unshifted copy and the same remark. No correction was applied.
 
-A second round on a real song gave "B I guess, though they all feel the same" (B was the unshifted one). No correction was applied.
+**Why did it feel random?** In version 1 only 19 of 43 taps (44%) fell on a hit the music actually has; the rest were on the plain beat grid. Version 2 placed obstacles on detected accents: 29 of 29.
 
-**Why "random"?** In version 1 only 19 of 43 taps (44%) fell on a hit the music actually has; the rest were on the plain beat grid. Version 2 placed obstacles on detected accents: 29 of 29.
-
-> "it feels more musical, except that the first transition to the rocket was done at the start of the first buildup instead of the drop"
+The developer found it more musical, with one fault: the first switch to the ship came at the start of the first build-up instead of at the drop.
 
 Version 3 added a rule to tell a build-up from a drop, which moved the first ship from 0:16.4 to 0:24.1.
 
-> "yup, seems good"
+The developer was satisfied with that version.
 
 M3 passed. One note was carried forward: on another song there were two stretches of 20.4 seconds with nothing to do.
 
@@ -183,7 +177,7 @@ The dataset has song IDs but no audio. With the developer's approval we ran a ca
 
 No more songs were downloaded. Sync would have to come from our own placement.
 
-> "Richer gameplay, continue with M5"
+The developer's direction was to go for richer gameplay next.
 
 #### Attempt 2: a library of real pieces (playable, but as sparse as before)
 
@@ -208,16 +202,12 @@ A 2-million-weight model trained for 11.5 minutes on a free GPU, on the library'
 
 *Playable, 40 of 40 taps in time, and rejected: floating blocks and spikes in mid-air.*
 
-The developer's review, shortened in the notes:
-
-> "far too many unconventional structures and geometric arrangements that do not resemble authentic Geometry Dash level design"
->
-> "seemingly arbitrary blocks, floating platforms, elevated structures, and disconnected geometry that serve absolutely no purpose"
+The developer rejected it: too many structures that do not look like real level design, with floating platforms and disconnected blocks that serve no purpose.
 
 Two rules came out of it and still hold:
 
-- **Fidelity before novelty.** "You are explicitly allowed to reproduce existing dataset structures and patterns".
-- **Every object needs a purpose.** "If removing an object would have absolutely no impact on gameplay or intentional level design, it should generally not be generated."
+- **Fidelity before novelty.** Reproducing structures and patterns that exist in the dataset is explicitly allowed; inventing shapes is not the default.
+- **Every object needs a purpose.** If removing an object would change nothing about the gameplay or the intended design, it should not be generated.
 
 #### Attempt 4: only pieces where every object matters (clean, and sparse again)
 
@@ -227,7 +217,7 @@ The level made from the cleaned library had 20.4 objects per 100 blocks. Tidy, a
 
 #### Attempt 5: longer runs of one real level (denser, still not right)
 
-> "Yes, allow stretches"
+The developer agreed to allow longer stretches of one real level.
 
 "Terrain mode" replays runs of consecutive real pieces at their real relative heights.
 
@@ -241,9 +231,7 @@ Density passed its bar for the first time. Three other measures failed, and the 
 
 Terrain mode had drawn on 45 real levels, 43 of them unrated.
 
-> "you must use rated levels ... The dataset should not include anyone and everyone's levels, but actually verified and popular levels."
->
-> "everything in Stereo Madness is fair game"
+The developer then narrowed the sources: only rated, verified and popular levels, not everyone's, with the game's first level, Stereo Madness, as the measure of what is fair.
 
 From here only levels with at least one star and 10,000 downloads are sources, and the difficulty bar is the first official level rather than our own "easy" band. A pilot showed the cost: what survives our filters in a rated level is its simplest part. The biggest reason a piece was dropped was a moving object (5,807 times).
 
@@ -251,7 +239,7 @@ From here only levels with at least one star and 10,000 downloads are sources, a
 
 By the afternoon it was clear that each restriction multiplied with the others, and loosening them one at a time had made the day feel circular. We wrote a new plan with fixed decision points: a model that writes whole sections of rated levels, with the simulator as the filter. **A failed decision point stops the plan.**
 
-> "Approve, start step 1"
+The developer approved it.
 
 - **Step 1 (failed as asked):** run the simulator over whole rated levels. It reached a median of 10% of a level and stopped, in 194 of 240 levels, inside something we exclude anyway.
 - **Step 1b (half passed):** simulate each section alone, starting at its own entry height. The simulator handled 84% of them. But redrawing sections on a half-block grid kept the required presses in only 38% to 47% of cases. Thin outline blocks vanished and gameplay got easier.
@@ -298,11 +286,7 @@ Late that evening the section build finished, after about 205 core-hours:
 
 All 192 samples were well-formed and none was a copy. They were simply too busy (a median of 46 rectangles against 18 in real sections), and a model trained on half the data did just as well, so more data of the same kind was not what was missing. **The learned generator was dropped.**
 
-> "Go ahead with the copying of level portions instead of generating them."
->
-> "at important beats, u may structure presses to match them, but for those song areas which do not have important beats, they should still have something (a copied section from a level based on the data at its present), it should not be barebones."
->
-> "mix and mash a lot such that no 2 sections are from the same level yet still being playable."
+The developer's instruction was to copy portions of real levels instead of generating them: build the presses around the important beats, keep the rest of the song filled with copied sections so that no part is bare, and mix widely, so that no two sections come from the same level while the result stays playable.
 
 **Copy mode.** The section dataset we had built for training became the source. An index of 2,898 sections from 1,544 levels was built in three minutes. Sections are scored by how well their presses fit the song's important beats, moved to the player's height, and each stretch is checked by the simulator. A piece that breaks its stretch is banned and another is tried.
 
@@ -318,15 +302,15 @@ The change in c3 altered a measure after seeing results. That is recorded as suc
 
 ### 30 November: all bars pass, and then someone plays it
 
-**c4** fixed a rule that had misfired on spike pits under platforms. All five songs were playable; two bars missed narrowly (245 of 248 presses on the beat, and an empty stretch 0.09 s too long). The developer reset them: "For C2 make it at least 80%, for C4 make it at most 4secs".
+**c4** fixed a rule that had misfired on spike pits under platforms. All five songs were playable; two bars missed narrowly (245 of 248 presses on the beat, and an empty stretch 0.09 s too long). The developer reset them to at least 80% of presses on the beat per song and at most 4 seconds empty.
 
 **Ship sections.** Until now only cube stretches were copied; ships flew through our own generated corridors.
 
-> "why is the rocket portion just generic go up and go down to avoid the top and bottom blocks? Surely the levels copied have more depth to that"
+The developer asked why the ship part was only a generic up-and-down between a floor and a ceiling, when the copied levels surely have more to offer.
 
 Copying ship sections needed a faster search. A *narrower* search turned out to be the better one: 1,000 states with input allowed every fourth step passed 20 of 20 real ship sections in about 3 seconds each. The careful search, 4,000 states at every step, passed none of them in 10 seconds. **c5 passed all six bars**, about twice as fast.
 
-> "Add all other modes"
+The developer then asked for every other mode.
 
 **c6 and c7** added UFO, wave, ball and robot sections (spider was left out: 10 of its 12 sections need no press at all). c7 passed all six bars.
 
@@ -336,23 +320,23 @@ Copying ship sections needed a faster search. A *narrower* search turned out to 
 
 **Then the first playtest.** The developer died at 5 to 6% on every attempt.
 
-> "The long rectangular block appears at the bottom after I land on the ground, so I die here after I jump over the jump pad."
+The report: after jumping over a jump pad and landing, a long block appears below and kills the player.
 
 It was a jump pad under hanging spikes. The simulator's path jumps *over* the pad; a person runs onto it. Every bar had passed. From the project notes: "The bars measure what the simulator can do in fair time; they do not measure whether a player can see what to do." Sections where the path jumps over a pad were removed (**c8**).
 
 **The second playtest.**
 
-> "in WERQ C7 I died at this platform, because I suddenly went through the ground I was standing on as if there was an invisible hole. Fix this"
+The developer reported falling straight through a platform they were standing on, as if it had an invisible hole.
 
 Our rectangles were drawn as single blocks stretched up to 79 blocks wide. The simulator treats them as solid; the game did not. Rectangles became grids of ordinary blocks (**c9**). The cause inside the game is an assumption; the fix is not. A calibration level for exactly this had been built and never played, and the lesson was written down: an in-game check that is skipped costs more than it saves.
 
 **The third playtest.**
 
-> "why are there obstacles like in the image, so thin it's almost invisible? Isn't the level just sections taken from other levels? Why does it seem generated instead of a simple mix and match?"
+The developer asked why some obstacles were so thin they were almost invisible, and why a level meant to be sections of other levels looked generated rather than mixed and matched.
 
 29% of the solid blocks in that level were thinner than 6 units: outlines and slivers that read fine inside their original decoration and are invisible without it.
 
-> "just do full copy"
+The developer's answer was to copy everything.
 
 **Full copy.** The exported level now holds the source levels' own objects, decoration and colours. The plain rectangle version is still what the simulator checks; the export is then replayed, and if the checked presses die on it, the simulator looks for another way through. One song's level went to 9,460 objects, 5,365 of them decoration, in 39 colours.
 
@@ -368,7 +352,7 @@ Our rectangles were drawn as single blocks stretched up to 79 blocks wide. The s
 
 *Decoration d1 at the game's size. Dark fills on a dark background.*
 
-> "idk theres no colour and the deco isnt really pleasing to the eye"
+The developer's verdict: no colour, and not pleasing to look at.
 
 The model had done what it was asked: the background was `#080b19` and the block fill `#090d1c`. We looked at 400 rated levels and wrote a colour rule from them: contrast between blocks and background of at least 3, one of the two vivid, hues at least 25 degrees apart.
 
@@ -376,11 +360,9 @@ The model had done what it was asked: the background was `#080b19` and the block
 
 *Decoration d2 as our renderer draws it. In the game it was black.*
 
-> "played it, is it supposed to be all black instead of red, orange, yellow the other bright colors etc.?"
+The developer played it and asked whether it was meant to be all black instead of the bright colours.
 
-The design file has vivid colours. The game showed none of them. The cause is unknown; something we write into colour or pulse triggers does not act in play the way the renderer assumes. The developer set decoration aside:
-
-> "carry on building the site, prioritising the 'copied decorations' option over the bare and bare with new decorations options. We can modify the latter later"
+The design file has vivid colours. The game showed none of them. The cause is unknown; something we write into colour or pulse triggers does not act in play the way the renderer assumes. The developer set decoration aside and asked for the site to be built around the copied option first, with the other two to be changed later.
 
 **The site, second pass.** Copied became the first and default choice. A result shows the level as the game draws it, a strip of the song showing each copied piece, and a table of the source levels by name, ID and stars. Levels are kept across reloads and restarts. Two short levels were made through the page and passed the simulator.
 
@@ -430,7 +412,7 @@ The site was run locally, this document was written, and the build notes were ad
 | 22 Nov | Trusting the simulator's "pass" | Pass means playable | 12 ms and 21 ms taps; shortcuts around portals | Human timing limits; route replay |
 | 22 Nov | Coarse input grid as a timing check | Rough input shows fair timing | Passed a 46 ms triple spike | Dropped; measure windows directly |
 | 22 Nov | Default search size | Reliable fails | Passable levels reported as failing | Larger search; "unknown" verdict |
-| 23 Nov | Obstacles on the beat grid | Feels musical | "the spikes might have been random" (44% on real hits) | Place on detected accents |
+| 23 Nov | Obstacles on the beat grid | Feels musical | Felt random to the developer (44% on real hits) | Place on detected accents |
 | 25 Nov | Ship at the first loud section | Ship at the drop | Ship started at the build-up | A rule to tell build-up from drop |
 | 25 Nov | Rated levels as simulator material | Plenty of static levels | 1.3% are static | Work per section, track moved objects |
 | 26 Nov | Learn sync from level and song pairs | Objects sit on onsets | Lift 0.007 (bar 0.10) | Sync comes from placement |
@@ -448,8 +430,8 @@ The site was run locally, this document was written, and the build notes were ad
 | 30 Nov | A careful, wide search for ship sections | The most reliable | 0 of 20 in 10 s (narrow: 20 of 20) | Narrow search first |
 | 30 Nov | Six passed bars | A playable level | Died at 6% at a hidden trap | A rule from each playtest |
 | 30 Nov | One stretched block per rectangle | Solid floors | Fell through the floor in the game | Grids of ordinary blocks |
-| 30 Nov | Gameplay objects only, no decoration | A clean copy | "so thin it's almost invisible" | Full copy |
-| 30 Nov | Decoration d1 | A designed look | "theres no colour" | A colour rule |
+| 30 Nov | Gameplay objects only, no decoration | A clean copy | Obstacles almost too thin to see | Full copy |
+| 30 Nov | Decoration d1 | A designed look | No colour | A colour rule |
 | 30 Nov | Decoration d2 | Vivid colour | All black in the game | Set aside; copied first |
 
 ---

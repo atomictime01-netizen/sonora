@@ -1,7 +1,8 @@
 import type { Note } from "./types";
 
 // The short, illustrated version of docs/GD_LEVEL_GENERATOR_TIMELINE.md. Numbers and quotes come from
-// the gd-maker project's research log and playtest notes; change them there first.
+// the gd-maker project's research log and playtest notes; change them there first. The developer is never
+// quoted (their request, 1 Dec 2026): verdicts are told in our own words.
 
 const IMG = "/notes/gd-levels";
 
@@ -41,7 +42,7 @@ export const GD_LEVELS: Note = {
             wide: true,
           },
         },
-        { kind: "quote", text: "downright impossible", by: "The developer, after playing the first version" },
+        { kind: "p", text: "The developer played the first version and could not get through it." },
         {
           kind: "p",
           text: "The simulator was right that a path existed. Two of its presses had to land within **12 ms** and **21 ms**. The search works to 4.2 ms and will happily use a frame-perfect trick. The cause was ordinary level design: four spikes straight after a jump pad.",
@@ -87,15 +88,15 @@ export const GD_LEVELS: Note = {
             wide: true,
           },
         },
-        { kind: "quote", text: "The level is too simple and the spikes might have been random", by: "First playtest" },
+        { kind: "p", text: "The first playtest verdict: too simple, and the spikes could just as well have been random." },
         {
           kind: "p",
-          text: "“Random” had a measurable cause. Only 19 of 43 presses (44%) fell on a hit the music actually has; the rest sat on the plain beat grid. Placing obstacles on detected accents brought that to 29 of 29, and a rule to tell a build-up from a drop moved the first ship section from 0:16 to 0:24.",
+          text: "That feeling of randomness had a measurable cause. Only 19 of 43 presses (44%) fell on a hit the music actually has; the rest sat on the plain beat grid. Placing obstacles on detected accents brought that to 29 of 29, and a rule to tell a build-up from a drop moved the first ship section from 0:16 to 0:24.",
         },
-        { kind: "quote", text: "yup, seems good", by: "Third version" },
+        { kind: "p", text: "The third version satisfied the developer." },
         {
           kind: "p",
-          text: "We also built five copies of one level with the obstacles shifted between −60 and +60 ms and asked which felt on the beat, without saying which was which. The answer was “they all feel the same”. No correction was applied, and we stopped worrying about single milliseconds.",
+          text: "We also built five copies of one level with the obstacles shifted between −60 and +60 ms and asked which felt on the beat, without saying which was which. The developer could not tell them apart. No correction was applied, and we stopped worrying about single milliseconds.",
         },
         { kind: "result", outcome: "passed", text: "A level that is playable and in time. It became the baseline every later idea had to beat." },
       ],
@@ -164,11 +165,7 @@ export const GD_LEVELS: Note = {
             wide: true,
           },
         },
-        {
-          kind: "quote",
-          text: "seemingly arbitrary blocks, floating platforms, elevated structures, and disconnected geometry that serve absolutely no purpose",
-          by: "The developer's review",
-        },
+        { kind: "p", text: "The developer rejected it: floating platforms and disconnected blocks that serve no purpose, nothing like a level a person would build." },
         {
           kind: "p",
           text: "Two rules came out of that review and still hold. **Fidelity before novelty:** reproducing real structures is allowed, inventing shapes is not. **Every object needs a purpose:** remove a group of objects, replay, and if nothing about the presses changes, the group goes.",
@@ -208,7 +205,7 @@ export const GD_LEVELS: Note = {
       blocks: [
         {
           kind: "p",
-          text: "The developer set a new bar that day: only rated, popular levels as sources, and “everything in Stereo Madness is fair game”. So we measured Stereo Madness, the game's first level, with our own timing check.",
+          text: "The developer set a new bar that day: only rated, popular levels as sources, and whatever Stereo Madness asks of a player counts as fair. So we measured Stereo Madness, the game's first level, with our own timing check.",
         },
         {
           kind: "p",
@@ -267,8 +264,7 @@ export const GD_LEVELS: Note = {
       title: "Copying, in seven rounds",
       when: "29 and 30 November",
       blocks: [
-        { kind: "quote", text: "Go ahead with the copying of level portions instead of generating them.", by: "The developer" },
-        { kind: "quote", text: "mix and mash a lot such that no 2 sections are from the same level yet still being playable." },
+        { kind: "p", text: "The developer's instruction was to copy portions of real levels instead of generating them, and to mix widely: no two sections from the same level, and the result still playable." },
         {
           kind: "p",
           text: "The data we had built for training became the source. Sections of rated levels are scored by how well their presses fit the song's important beats, moved to the player's height, and pasted back to back, never two from the same level. Each stretch is checked by the simulator; a piece that breaks it is banned and another is tried.",
@@ -308,26 +304,20 @@ export const GD_LEVELS: Note = {
       when: "30 November",
       blocks: [
         { kind: "p", text: "Then a person played it. Three reports came back in one day." },
-        {
-          kind: "quote",
-          text: "The long rectangular block appears at the bottom after I land on the ground, so I die here after I jump over the jump pad.",
-        },
+        { kind: "p", text: "The first report: after jumping over a jump pad and landing, a long block appears below and kills the player." },
         {
           kind: "p",
           text: "A jump pad under hanging spikes. The simulator's path jumps over the pad; a person runs onto it. Nothing we measured could see that, because the pass marks measure what the simulator can do in fair time, not whether a player can see what to do. Sections like it were removed.",
         },
-        { kind: "quote", text: "I suddenly went through the ground I was standing on as if there was an invisible hole." },
+        { kind: "p", text: "The second report: falling straight through the ground, as if it had an invisible hole." },
         {
           kind: "p",
           text: "Our rectangles were drawn as one block stretched up to 79 blocks wide. The simulator calls that solid. The game let the player fall through. Rectangles became grids of ordinary blocks. A calibration level for exactly this had been built days earlier and never played.",
         },
-        {
-          kind: "quote",
-          text: "why are there obstacles like in the image, so thin it's almost invisible? Isn't the level just sections taken from other levels? Why does it seem generated instead of a simple mix and match?",
-        },
+        { kind: "p", text: "The third report: obstacles so thin they are almost invisible, and a level that looks generated when it was meant to be a mix of real sections." },
         {
           kind: "p",
-          text: "29% of the solid blocks were thinner than a fifth of a block: outlines that read fine inside their original decoration and vanish without it. The answer was two words, “just do full copy”. The exported level now carries the source levels' own objects, decoration and colours. The plain version is still what the simulator checks.",
+          text: "29% of the solid blocks were thinner than a fifth of a block: outlines that read fine inside their original decoration and vanish without it. The developer's answer was to copy everything. The exported level now carries the source levels' own objects, decoration and colours. The plain version is still what the simulator checks.",
         },
         {
           kind: "figure",
@@ -369,16 +359,12 @@ export const GD_LEVELS: Note = {
             },
           ],
         },
-        { kind: "quote", text: "idk theres no colour and the deco isnt really pleasing to the eye", by: "On the first version" },
+        { kind: "p", text: "The developer's verdict on the first version: no colour, and not pleasing to the eye." },
         {
           kind: "p",
           text: "The model had done what it was asked. So we measured 400 rated levels and wrote a colour rule from them: contrast of at least 3 between blocks and background, one of the two vivid, hues at least 25 degrees apart.",
         },
-        {
-          kind: "quote",
-          text: "played it, is it supposed to be all black instead of red, orange, yellow the other bright colors etc.?",
-          by: "On the second version",
-        },
+        { kind: "p", text: "The developer played the second version and asked whether it was meant to be all black." },
         {
           kind: "result",
           outcome: "open",
@@ -427,7 +413,7 @@ export const GD_LEVELS: Note = {
           rows: [
             ["Simulator pass means playable", "A person can finish it", "12 ms and 21 ms presses", "failed"],
             ["Coarse input grid as a timing check", "Rejects unfair jumps", "Passed a 46 ms triple spike", "failed"],
-            ["Rule-based baseline", "Playable, in time, played by a person", "5 of 5 songs; “seems good”", "passed"],
+            ["Rule-based baseline", "Playable, in time, played by a person", "5 of 5 songs; accepted in the game", "passed"],
             ["Learn sync from level and song pairs", "Lift of 0.10", "0.007", "failed"],
             ["Library of real pieces", "Closer to real density (382)", "31.6, baseline 31.9", "failed"],
             ["Model that invents pieces", "The developer's eye", "Rejected as random geometry", "failed"],
@@ -439,7 +425,7 @@ export const GD_LEVELS: Note = {
             ["Learned section generator", "30% usable", "11.5%", "failed"],
             ["Copy mode", "Six pass marks on five songs", "All six", "passed"],
             ["Copy mode in the game", "A person can play it", "Three faults in three playtests, each fixed; not yet finished by anyone", "open"],
-            ["Designed decoration, first version", "The developer's eye", "“no colour”", "failed"],
+            ["Designed decoration, first version", "The developer's eye", "No colour", "failed"],
             ["Designed decoration, second version", "Colour in the game", "All black, cause unknown", "open"],
           ],
           outcomeColumn: 3,
