@@ -1,44 +1,21 @@
-SONORA
-Copyright (c) 2026 the SONORA author
+MIT License
 
-All rights reserved.
+Copyright (c) 2026 atomictime01-netizen
 
-No permission is granted to use, copy, modify, merge, publish, distribute,
-sublicense or sell this software or its documentation, in whole or in part,
-without the prior written permission of the copyright holder. Visiting the
-public website does not grant any such permission.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHOR OR COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
---------------------------------------------------------------------------
-What this notice does not cover
---------------------------------------------------------------------------
-
-1. Third-party models keep their own licences. The model weights are
-   downloaded at setup and are not part of this repository; the small model
-   description files under backend/model_store/ come with the models and
-   keep the models' licence.
-
-   - Essentia pretrained models (MTG): CC BY-NC-SA 4.0. Non-commercial use
-     only. While SONORA uses them, SONORA is for non-commercial use.
-   - LAION CLAP: Apache-2.0.
-
-   Details and attribution: docs/MODELS.md.
-
-2. Third-party libraries (Python and JavaScript packages) are installed from
-   their own sources and keep their own licences.
-
-3. Music belongs to its authors. The test recordings are Creative Commons or
-   public-domain works listed with attribution in
-   backend/test-audio/manifest.json; they are not part of this repository and
-   are not redistributed. Recordings a visitor uploads remain theirs.
-
-4. Geometry Dash belongs to RobTop Games. The "Geometry Dash level" tab is
-   not affiliated with or endorsed by RobTop Games. Levels and level sections
-   made by other players belong to their creators.

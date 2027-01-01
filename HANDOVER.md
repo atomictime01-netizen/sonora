@@ -13,7 +13,7 @@ Two parts:
 - `backend/`: Python 3.12, FastAPI. Signal processing, the models, the analysis worker, the API.
 - `frontend/`: Next.js. Everything the visitor sees.
 
-One feature depends on a second project: the tab **Geometry Dash level** starts the separate `gd-maker` project (a sibling folder, its own private repository). The two share only a command line, progress lines and an output folder. Where gd-maker is missing, the tab says so and the rest of SONORA is unaffected.
+One feature connects to a companion project: the tab **Geometry Dash level** starts the separate [gd-maker](https://github.com/atomictime01-netizen/gd-maker) project (a sibling folder, public MIT repository). The two share only a command line, progress lines and an output folder. Where gd-maker is missing, the tab says so and the rest of SONORA is unaffected.
 
 ## 2. Where everything is
 
@@ -45,7 +45,7 @@ The quick start in the README is complete. Things that README does not say, all 
 
 ## 4. How it is hosted
 
-- **Website:** Vercel builds `frontend/` from this repository's `main` branch. **Every push to `main` goes live on the public site** within a minute or two. The repository is private; the site is public.
+- **Website:** Vercel builds `frontend/` from this repository's `main` branch. **Every push to `main` goes live on the public site** within a minute or two. Both the repository (MIT) and the site are public.
 - **Analysis engine:** a separate public instance on the developer's PC (port 8001), reached through Tailscale Funnel, started with `deploy\local-engine\start-engine.ps1`. **The public site can only analyse while that script runs.** On 2026-12-01 it was not running, and the site showed the engine as offline. Engine code changes take effect only when the script is restarted.
 - In public mode each visitor's library lives in their own browser; the server keeps audio about 15 minutes and results 6 hours.
 
@@ -89,7 +89,7 @@ No keys or passwords are stored in this repository.
 
 | Service | Used for | Needed? |
 |---|---|---|
-| GitHub | this repository (private) | yes |
+| GitHub | this repository (public, MIT) | yes |
 | Vercel | building and serving the website | for the public site |
 | Tailscale Funnel | making the PC's engine reachable | for the public site |
 | Pollinations.ai | AI-written explanations (free, no key; derived numbers only) | optional; `SONORA_LLM_PROVIDER=none` turns it off |

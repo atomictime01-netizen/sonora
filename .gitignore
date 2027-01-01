@@ -34,3 +34,5 @@ frontend/*.tsbuildinfo
 Thumbs.db
 .vscode/
 .idea/
+.impeccable/
+gemini_advice.md
